@@ -488,11 +488,11 @@ function buildWalk(c){if(WG)world.remove(WG);WG=new THREE.Group();world.add(WG);
 function enterWalk(c){buildWalk(c);state='walk';wpd=new Set();route='direct';hand.visible=false;body.position.set(0,hy(0,66)+1.5,66);body.rotation.y=0;cam.position.set(0,3.5,76);
  gsap.to('.pad',{opacity:1});mono('Siga a trilha até o pé da parede. Setas ou WASD para caminhar.',4)}
 function nearest(y){return holds.reduce((a,b)=>Math.abs(b.pos.y-y)+Math.abs(b.pos.x)<Math.abs(a.pos.y-y)+Math.abs(a.pos.x)?b:a)}
-function endWalk(){WG.visible=false;hand.visible=true;body.rotation.y=0;
+function endWalk(){if(chap&&chap.id===6)return;WG.visible=false;hand.visible=true;body.rotation.y=0;
  if(route==='trail'){cur=nearest(chap.H*.2);stam=Math.max(60,stam-12);mono('A trilha longa contornou a base. Mas o frio cobrou seu preço.',3)}else cur=nearest(0);
  if(chap.ev)chap.ev.forEach(([p,k])=>{if(p<=cur.pos.y/chap.H)evd.add(k)});placePlayer(cur);cam.position.set(body.position.x,body.position.y+2.2,9);state='play'}
 const WP=[[52,'flash'],[34,'mem'],[14,'fork']];
-gsap.ticker.add((t,dt)=>{if(state!=='walk')return;const d=Math.min(dt,50)/1000,[ax,ay]=axis(),b=body.position,mv=ax||ay;
+gsap.ticker.add((t,dt)=>{if(state!=='walk')return;if(chap&&chap.id===6)return;const d=Math.min(dt,50)/1000,[ax,ay]=axis(),b=body.position,mv=ax||ay;
  if(mv){const l=Math.hypot(ax,ay);b.x=Math.max(-14,Math.min(14,b.x+ax/l*3.6*d));b.z=Math.max(3,Math.min(68,b.z-ay/l*3.6*d));
   let da=Math.atan2(-ax,ay)-body.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));body.rotation.y+=da*.2}
  b.y=hy(b.x,b.z)+1.5+(mv?Math.abs(Math.sin(performance.now()/160))*.08:0);
@@ -598,7 +598,7 @@ async function wallLook(){beginCine();body.visible=true;hand.visible=true;const 
  gsap.to(L.material,{opacity:0,duration:1.2});await sleep(1300);world.remove(L);endCine();
  if(!hinted){hinted=true;mono('Contornos verdes são fáceis, vermelhos são difíceis. Shift + direção (ou SALTO) faz o salto de impulso.',7)}}
 const _ew0=enterWalk;enterWalk=async c=>{await intro(c);body.visible=true;_ew0(c)};
-const _ew1=endWalk;endWalk=()=>{_ew1();wallLook()};
+const _ew1=endWalk;endWalk=()=>{if(chap&&chap.id===6)return;_ew1();wallLook()};
 const _s4=startChapter;startChapter=c=>{_s4(c);if(c.id===1){const r=RETRY;RETRY=false;if(!r)intro(c).then(wallLook)}};
 
 /* hipóxia: silhueta preta com veias dilatadas */
@@ -768,6 +768,7 @@ for(const k in PC)P[k]=pose=>{const o=PO[k],ov=typeof o==='function'?o():o;retur
 let k2Data = null, k2LoadingPromise = null, k2TerrainMesh = null;
 const k2WalkRC = new THREE.Raycaster();
 const k2DownDir = new THREE.Vector3(0, -1, 0);
+const k2CamPos = new THREE.Vector3();
 const k2CamTargetPos = new THREE.Vector3();
 const k2CamTargetLook = new THREE.Vector3();
 const k2CamCurrentLook = new THREE.Vector3();
@@ -1136,8 +1137,10 @@ enterWalk = async function(c) {
   if (c.id !== 6) return _enterWalkPrev(c);
 
   await loadK2GLB();
-  buildChapter(c);
   buildWalk(c);
+
+  // Intro aérea cinematográfica do K2
+  await intro(c);
 
   state = 'walk';
   wpd = new Set();
@@ -1217,8 +1220,8 @@ function triggerK2ClimbingTransition() {
 
   // Câmera eleva suavemente enquadrando a parede acima
   lookT.copy(k2CamCurrentLook);
-  const camEnd = new THREE.Vector3(body.position.x * 0.3, body.position.y + 1.8, body.position.z + 5.8);
-  const lookEnd = new THREE.Vector3(cur.pos.x * 0.4, cur.pos.y + 1.4, cur.pos.z);
+  const camEnd = new THREE.Vector3(target.body.x * 0.35 + (cur.normal ? cur.normal.x * 1.5 : 0), target.body.y + 2.0, target.body.z + 7.5 + (cur.normal ? cur.normal.z * 1.5 : 1.5));
+  const lookEnd = new THREE.Vector3(target.body.x * 0.35, target.body.y + 0.8, target.body.z - 0.8);
 
   gsap.to(cam.position, { x: camEnd.x, y: camEnd.y, z: camEnd.z, duration: 2.2, ease: 'power2.out' });
   gsap.to(lookT, { x: lookEnd.x, y: lookEnd.y, z: lookEnd.z, duration: 2.2, ease: 'power2.out' });
@@ -1233,10 +1236,12 @@ function triggerK2ClimbingTransition() {
       duration: 1.4, ease: 'power2.inOut',
       onComplete() {
         placePlayer(cur);
-        state = 'play';
         k2Transitioning = false;
         if (WG) WG.visible = false;
-        wallLook();
+        wallLook().then(() => {
+          k2CamCurrentLook.copy(lookT);
+          state = 'play';
+        });
       }
     });
   }, 1600);
@@ -1298,8 +1303,8 @@ gsap.ticker.add((t, dt) => {
     const b = body.position, mv = ax || ay;
     if (mv) {
       const l = Math.hypot(ax, ay);
-      b.x = Math.max(-6, Math.min(6, b.x + ax / l * 4.0 * d));
-      b.z = Math.max(0.6, Math.min(62, b.z - ay / l * 4.0 * d));
+      b.x = Math.max(-6, Math.min(6, b.x + ax / l * 4.8 * d));
+      b.z = Math.max(0.6, Math.min(62, b.z - ay / l * 4.8 * d));
       let da = Math.atan2(-ax, ay) - body.rotation.y;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       body.rotation.y += da * .2;
@@ -1328,7 +1333,7 @@ gsap.ticker.add((t, dt) => {
     }
 
     // Identifica transição suave ao aproximar-se da base da Face Leste
-    if (b.z <= 1.0) triggerK2ClimbingTransition();
+    if (b.z <= 1.5) triggerK2ClimbingTransition();
   }
 });
 
@@ -1451,6 +1456,7 @@ startChapter = async function(c) {
       alert('Erro ao carregar modelo da K2: ' + (err.message || 'Arquivo k2.glb não encontrado'));
       return;
     }
+    briefed.add(6);
   }
   _startChapterFinal(c);
 };
