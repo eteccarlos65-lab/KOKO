@@ -1246,18 +1246,39 @@ function loadK2GLB() {
 
     loader.load('k2.glb', gltf => {
       try {
+        // ── Substitui TODA textura embutida no GLB por material procedural ──
+        // A textura original é 6952×4890px (12MB) — excede limites de GPU em
+        // dispositivos integrados e causa "The source image could not be decoded".
+        // Usamos o k2.jpg externo (212KB) + material PBR rocha/neve como fallback.
+        const k2FallbackMat = new THREE.MeshStandardMaterial({
+          color: 0x9eb0be,
+          roughness: 0.88,
+          metalness: 0.04,
+          side: THREE.DoubleSide
+        });
+        // Tenta carregar k2.jpg como mapa de cor base; se falhar, usa cor sólida.
+        new THREE.TextureLoader().load('k2.jpg',
+          tex => { tex.encoding = THREE.sRGBEncoding; k2FallbackMat.map = tex; k2FallbackMat.needsUpdate = true; },
+          undefined,
+          () => { /* k2.jpg também ausente — usa cor sólida, sem problema */ }
+        );
+
         let terrainMesh = null;
         gltf.scene.traverse(c => {
           if (c.isMesh) {
             c.castShadow = true;
             c.receiveShadow = true;
+            // Substitui o material original (que carrega a textura gigante) pelo seguro
+            if (Array.isArray(c.material)) {
+              c.material.forEach(m => { if (m.map) { m.map.dispose(); m.map = null; } m.dispose(); });
+              c.material = k2FallbackMat;
+            } else if (c.material) {
+              if (c.material.map) { c.material.map.dispose(); c.material.map = null; }
+              c.material.dispose();
+              c.material = k2FallbackMat;
+            }
             if (c.name.includes('Terrain') || (c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count > 15000)) {
               terrainMesh = c;
-            }
-            if (c.material) {
-              c.material.roughness = 0.92;
-              c.material.metalness = 0.05;
-              c.material.side = THREE.DoubleSide;
             }
           }
         });
