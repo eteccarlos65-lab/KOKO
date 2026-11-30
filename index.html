@@ -861,25 +861,30 @@ function loadK2GLB() {
 // Inicia pré-carregamento imediato em segundo plano
 loadK2GLB().catch(e => console.warn('K2 preload notice:', e.message));
 
-// Raycaster vertical robusto para detecção precisa da superfície do K2
+// Raycaster vertical com cache de alta performance para detecção precisa e instantânea da superfície
+let lastK2SurfX = 9999, lastK2SurfZ = 9999;
+let cachedK2Surf = { y: -12.34, point: new THREE.Vector3(0, -12.34, 60), normal: new THREE.Vector3(0, 0.9, 0.43), hit: true };
+
 function getK2Surface(x, z) {
-  if (k2TerrainMesh) {
-    if (k2Data && k2Data.container) k2Data.container.updateMatrixWorld(true);
-    k2WalkRC.set(new THREE.Vector3(x, 120, z), k2DownDir);
-    const hits = k2WalkRC.intersectObject(k2TerrainMesh, false);
-    if (hits.length > 0) {
-      let topHit = hits[0];
-      for (let i = 1; i < hits.length; i++) {
-        if (hits[i].point.y > topHit.point.y) topHit = hits[i];
-      }
-      const norm = topHit.face.normal.clone().transformDirection(k2TerrainMesh.matrixWorld).normalize();
-      if (norm.y < 0) norm.negate();
-      lastValidK2SurfaceY = topHit.point.y;
-      lastValidK2Normal.copy(norm);
-      return { y: topHit.point.y, point: topHit.point.clone(), normal: norm, hit: true };
+  if (!k2TerrainMesh) return cachedK2Surf;
+  const distSq = (x - lastK2SurfX) * (x - lastK2SurfX) + (z - lastK2SurfZ) * (z - lastK2SurfZ);
+  if (distSq < 0.0016) return cachedK2Surf; // Cache hit para movimento menor que 4cm (0ms)
+
+  lastK2SurfX = x;
+  lastK2SurfZ = z;
+  k2WalkRC.set(new THREE.Vector3(x, 120, z), k2DownDir);
+  const hits = k2WalkRC.intersectObject(k2TerrainMesh, false);
+  if (hits.length > 0) {
+    let topHit = hits[0];
+    for (let i = 1; i < hits.length; i++) {
+      if (hits[i].point.y > topHit.point.y) topHit = hits[i];
     }
+    const norm = topHit.face.normal.clone().transformDirection(k2TerrainMesh.matrixWorld).normalize();
+    if (norm.y < 0) norm.negate();
+    cachedK2Surf = { y: topHit.point.y, point: topHit.point.clone(), normal: norm, hit: true };
+    return cachedK2Surf;
   }
-  return { y: lastValidK2SurfaceY, point: new THREE.Vector3(x, lastValidK2SurfaceY, z), normal: lastValidK2Normal.clone(), hit: false };
+  return cachedK2Surf;
 }
 
 function getK2GroundY(x, z) {
@@ -1053,9 +1058,11 @@ buildChapter = function(c) {
   scene.background = new THREE.CanvasTexture(cv);
 
   const fog = new THREE.Color(c.sky[1]);
-  scene.fog = new THREE.Fog(fog, 35, 300);
-  sun.color.set(0xfff0dd);
-  sun.intensity = 1.8;
+  scene.fog = new THREE.Fog(fog, 70, 500);
+  sun.color.set(0xfff5ea);
+  sun.intensity = 2.2;
+  sun.position.set(30, 90, 50);
+  hemi.intensity = 1.1;
 
   // Adiciona a montanha K2 com matrizes atualizadas
   if (k2Data) {
@@ -1151,7 +1158,7 @@ enterWalk = async function(c) {
   k2CamInitialized = true;
 
   gsap.to('.pad', { opacity: 1 });
-  mono('Siga a crista em direção à Face Leste. Setas ou WASD para caminhar.', 4);
+  mono('K2 — Face Leste. Use W/S/A/D, Setas ou segure o clique na tela para caminhar.', 5);
 };
 
 // Câmera contínua dedicada para o K2
@@ -1235,14 +1242,64 @@ function triggerK2ClimbingTransition() {
   }, 1600);
 }
 
+// Controles de caminhada e escalada por clique e toque na tela para o K2
+let k2MouseWalk = false;
+let k2MouseSteerX = 0;
+let k2MouseSteerY = 0;
+
+addEventListener('pointerdown', e => {
+  if (e.target.closest('button, .slot, #dlg, #brief, #menu, .opt, .pad')) return;
+  if (state === 'walk' && chap && chap.id === 6) {
+    k2MouseWalk = true;
+    const nx = (e.clientX / innerWidth) * 2 - 1;
+    k2MouseSteerX = Math.max(-1, Math.min(1, nx * 1.5));
+    k2MouseSteerY = 1;
+  } else if (state === 'play' && chap && chap.id === 6 && cur) {
+    // Clique direto nas agarras para escalar
+    const mouse = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    let bestHold = null, bestDist = 0.14;
+    for (const h of holds) {
+      if (h === cur) continue;
+      const d = Math.hypot(h.pos.x - cur.pos.x, h.pos.y - cur.pos.y);
+      if (d < 0.4 || d > 2.6) continue;
+      const sp = h.pos.clone().project(cam);
+      const sDist = Math.hypot(sp.x - mouse.x, sp.y - mouse.y);
+      if (sDist < bestDist) {
+        bestDist = sDist;
+        bestHold = h;
+      }
+    }
+    if (bestHold) {
+      const dx = Math.sign(bestHold.pos.x - cur.pos.x);
+      const dy = Math.sign(bestHold.pos.y - cur.pos.y);
+      move(dx, dy);
+    }
+  }
+});
+addEventListener('pointermove', e => {
+  if (k2MouseWalk && state === 'walk') {
+    const nx = (e.clientX / innerWidth) * 2 - 1;
+    k2MouseSteerX = Math.max(-1, Math.min(1, nx * 1.5));
+  }
+});
+['pointerup', 'pointercancel', 'blur'].forEach(ev => {
+  addEventListener(ev, () => { k2MouseWalk = false; k2MouseSteerX = 0; k2MouseSteerY = 0; });
+});
+
 // Loop de movimentação na caminhada do K2
 gsap.ticker.add((t, dt) => {
   if (state === 'walk' && chap && chap.id === 6 && !k2Transitioning) {
-    const d = Math.min(dt, 50) / 1000, [ax, ay] = axis(), b = body.position, mv = ax || ay;
+    const d = Math.min(dt, 50) / 1000;
+    let [ax, ay] = axis();
+    if (k2MouseWalk) {
+      ax += k2MouseSteerX;
+      ay += k2MouseSteerY;
+    }
+    const b = body.position, mv = ax || ay;
     if (mv) {
       const l = Math.hypot(ax, ay);
-      b.x = Math.max(-6, Math.min(6, b.x + ax / l * 3.6 * d));
-      b.z = Math.max(0.6, Math.min(62, b.z - ay / l * 3.6 * d));
+      b.x = Math.max(-6, Math.min(6, b.x + ax / l * 4.0 * d));
+      b.z = Math.max(0.6, Math.min(62, b.z - ay / l * 4.0 * d));
       let da = Math.atan2(-ax, ay) - body.rotation.y;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       body.rotation.y += da * .2;
@@ -1257,11 +1314,16 @@ gsap.ticker.add((t, dt) => {
     body.rotation.x += (pitch - body.rotation.x) * 0.15;
     body.rotation.z += (roll - body.rotation.z) * 0.15;
 
-    for (const [z, k] of WP) {
-      if (b.z <= z && !wpd.has(k)) {
-        wpd.add(k);
-        WALKEV[k]();
-        return;
+    // Monólogos fluidos em tempo real durante a caminhada (sem travar o jogo)
+    const K2_WALK_THOUGHTS = [
+      [52, '“Hana... Rokka... a promessa ainda queima no peito. Eu vou voltar.”'],
+      [34, '“O ar é rarefeito, cada passo pesa nos ossos... mas a montanha não espera.”'],
+      [15, '“O vento ruge na crista. A Face Leste se ergue colossal diante de mim.”']
+    ];
+    for (const [z, text] of K2_WALK_THOUGHTS) {
+      if (b.z <= z && !wpd.has(z)) {
+        wpd.add(z);
+        mono(text, 4.5);
       }
     }
 
