@@ -29,9 +29,11 @@ h1{font-size:clamp(34px,7vw,68px);font-weight:400;letter-spacing:.12em}h1 small{
 #qte{position:fixed;top:36%;left:50%;transform:translateX(-50%);text-align:center;font-size:30px;letter-spacing:.3em;display:none;z-index:9;text-shadow:0 2px 12px #000}.qbar{width:280px;height:12px;border:1px solid #fff9;margin:12px auto 0;background:#0006}#qb{display:block;height:100%;width:0;background:#fff}
 #brief{position:fixed;inset:0;background:#05070cf5;display:none;align-items:center;justify-content:center;z-index:20;padding:14px;overflow:auto}.bw{max-width:900px;width:100%}.bw h2{font-weight:400;letter-spacing:.15em;margin-bottom:10px}#bf{width:100%;height:55vh;border:0;background:#000}.bw a{color:#8fb4ff}.bw .btn{margin:8px 8px 0 0}
 #skip{position:fixed;right:14px;top:calc(12vh + 10px);z-index:10;display:none}#ttl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;pointer-events:none;z-index:6;text-shadow:0 2px 20px #000}#ttl h2{font-weight:400;font-size:clamp(28px,6vw,64px);letter-spacing:.2em;margin:10px 0}#ttl small{letter-spacing:.5em;font-size:13px;opacity:.85}#vein{position:fixed;inset:0;display:none;z-index:4;pointer-events:none}.pad button.on{background:#d94f3d}
+#frost{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(165,210,255,0.2) 80%,rgba(215,242,255,0.55) 100%);opacity:0;transition:opacity .5s ease;mix-blend-mode:screen;z-index:3}
 </style></head><body>
 <div class="vig"></div>
-<div id="hud"><div><b id="cT">—</b><span id="cS"></span></div><div style="text-align:right"><b id="alt">0 m</b>ESTAMINA<div class="bar"><i id="st"></i></div><span id="stl" style="font-size:12px"></span></div></div>
+<div id="frost"></div>
+<div id="hud"><div><b id="cT">—</b><span id="cS"></span></div><div style="text-align:right"><div style="display:flex;align-items:center;justify-content:flex-end;gap:8px"><button id="sndBtn" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;pointer-events:auto;opacity:.8" title="Alternar som">🔊</button><b id="alt">0 m</b></div>ESTAMINA<div class="bar"><i id="st"></i></div><span id="stl" style="font-size:12px"></span></div></div>
 <div class="cb t"></div><div class="cb b"></div><div id="fade"></div><div id="sub"></div><div id="warn">VENTO</div><div id="mono"></div>
 <div class="pad"><span></span><button data-k="0,1">▲</button><span></span><button data-k="-1,0">◀</button><button data-k="0,-1">▼</button><button data-k="1,0">▶</button><button class="r" id="rest">DESCANSAR (ESPAÇO)</button></div>
 <button class="btn" id="skip">PULAR ▸▸ (Esc)</button><div id="ttl"><small id="t1"></small><h2 id="t2"></h2><small id="t3"></small></div><canvas id="vein"></canvas>
@@ -55,17 +57,17 @@ const SB_URL='', SB_KEY='';
 /* ===== Arcos (espelham a tabela chapters/monologues) ===== */
 const ORDER=[1,2,7,3,4,5,8,6];let RETRY=false;
 const CH=[
-{id:1,t:'O Prédio',s:'O primeiro salto, sem corda',H:22,base:0,wind:0,cold:0,sky:['#1a2636','#32475f','#7893a8','#e2b38a'],rock:'#6b6a6e',
- m:[[.3,'Ninguém olha para mim. Hoje, todos olham.'],[.75,'Sem corda. Sem medo. Só o próximo apoio.'],[1,'Lá em cima, o mundo ficou pequeno.']]},
-{id:2,t:'O Clube',s:'A pedra ensina a respirar',H:30,base:300,wind:.1,cold:0,sky:['#142438','#2b4764','#6d8fa8','#e8b98a'],rock:'#77716c',
- m:[[.5,'A rocha não mente. Ou você segura, ou cai.'],[1,'Pela primeira vez, eu tinha um lugar.']]},
-{id:3,t:'O Vazio',s:'Solidão e trabalho; a montanha como refúgio',H:36,base:900,wind:.2,cold:.2,sky:['#03050d','#080d1c','#151930','#343956'],rock:'#4d4f5c',
- m:[[.4,'Sozinho eu sempre estive. Agora escolho estar.'],[1,'Silêncio. Era isso que eu procurava.']]},
-{id:4,t:'A Decepção',s:'O reencontro com Miyamoto',H:44,base:2200,wind:.4,cold:.3,sky:['#101a27','#1a293c','#485e75','#9eb4c7'],rock:'#5f6670',
- m:[[.5,'Era ele quem me trouxe até aqui. E agora?'],[1,'Decepção também é altitude. Dói do mesmo jeito.']]},
-{id:5,t:'A Parede de Gelo',s:'O frio que afasta todos',H:52,base:5200,wind:.7,cold:.7,sky:['#081422','#122538','#426485','#bcd4e6'],rock:'#8fa3b3',
- m:[[.5,'O frio entra nos ossos. Eu continuo.'],[1,'Não existe volta fácil. Só existe a próxima fenda.']]},
-{id:6,t:'K2, Face Leste',s:'A face intocada',H:70,base:7900,wind:1,cold:1,sky:['#020409','#060f1e','#1e3450','#7a96b4'],rock:'#9aa7b4',
+{id:1,t:'O Prédio',s:'O primeiro salto, sem corda',H:22,base:0,wind:0,cold:0,sky:['#1a283c','#304864','#7092ac','#f2caa0'],rock:'#7e838b',
+ m:[[.2,'Miyamoto (lá embaixo): "Olha o novato esquisito no cano! Se você cair daí, você morre!"'],[.5,'Mori: "Eles gritam lá embaixo... mas suas vozes estão ficando tão distantes."'],[.8,'Mori: "Sem corda. Sem pensar no chão. Meus dedos sangram, mas estou respirando."'],[1,'No parapeito do terraço, o vento era livre. Mori nunca mais olhou para a vida da mesma forma.']]},
+{id:2,t:'O Clube',s:'A pedra ensina a respirar',H:30,base:300,wind:.1,cold:0,sky:['#1a1512','#32261c','#6a523e','#cca072'],rock:'#cca072',
+ m:[[.25,'Onishi-sensei: "A rocha não mente, Mori. Respira. Deixa o peso no centro de gravidade."'],[.6,'Mori: "O pó de magnésio branco nas mãos... o silêncio entre um movimento e o próximo."'],[.85,'Mori: "Aqui dentro não existem conversas falsas. Ou você segura, ou cai."'],[1,'Pela primeira vez, Mori encontrou um refúgio onde seu silêncio não incomodava ninguém.']]},
+{id:3,t:'O Vazio',s:'Solidão e trabalho; a montanha como refúgio',H:36,base:900,wind:.2,cold:.2,sky:['#02040b','#060b18','#101628','#283048'],rock:'#24262e',
+ m:[[.25,'Ichinokura-sawa à meia-noite. A montanha mais letal do Japão, deserta sob a lua.'],[.55,'Mori: "Na escuridão, a sociedade não me alcança. Só existe o facho da minha lanterna e o granito gelado."'],[.85,'Mori: "Sozinho eu sempre estive. Mas aqui, a solidão é minha escolha."'],[1,'No cume noturno, cercado por um mar de estrelas. Silêncio. Era isso que eu procurava.']]},
+{id:4,t:'A Decepção',s:'O reencontro com Miyamoto',H:44,base:2200,wind:.4,cold:.3,sky:['#0c1420','#182436','#3e546c','#94abbf'],rock:'#585e68',
+ m:[[.25,'Miyamoto queria patrocinadores, flashes e fama. Mori só queria a linha pura da montanha.'],[.55,'Miyamoto (pela corda): "Acelera, Mori! Não enrola, a equipe tá esperando lá em cima!"'],[.8,'Mori: "Quando você escala pelo aplauso dos outros, a montanha já te derrotou."'],[1,'Decepção também é altitude. Dói nos ossos, mas deixa a linha do horizonte límpida.']]},
+{id:5,t:'A Parede de Gelo',s:'O frio que afasta todos',H:52,base:5200,wind:.7,cold:.7,sky:['#06121e','#0e2236','#365878','#b4d2e8'],rock:'#98d8e8',
+ m:[[.25,'Yatsugatake. A cascata congelada no ar, uma muralha viva de vidro e silêncio.'],[.55,'Cada golpe do piolet ecoa como um tiro. O gelo canta antes de trincar.'],[.8,'O frio morde a ponta dos dedos. Mas a cada metro vencido, o mundo lá embaixo desaparece.'],[1,'No topo da cascata azul, Mori entendeu: o gelo não perdoa medo, mas premia a entrega total.']]},
+{id:6,t:'K2, Face Leste',s:'A face intocada, com Takemura',H:70,base:7900,wind:1,cold:1,sky:['#020409','#060f1e','#1e3450','#7a96b4'],rock:'#9aa7b4',
  m:[[.35,'Nenhum homem pisou aqui. Nenhum.'],[.7,'Cada respiração custa uma vida inteira.'],[1,'Subir é a única resposta que eu conheço.']]}];
 
 /* ===== Camada de dados: Supabase ou localStorage (mesma API de CRUD) ===== */
@@ -137,6 +139,37 @@ function emitBreath(headPos,dirX=0,dirZ=-1){
  }
 }
 
+/* sistema de lascas de gelo / fragmentos de rocha no impacto e pó de magnésio */
+const shardGeo=new THREE.BufferGeometry(),SHARD_COUNT=60;
+const shardPos=new Float32Array(SHARD_COUNT*3);
+shardGeo.setAttribute('position',new THREE.BufferAttribute(shardPos,3));
+const shardMat=new THREE.PointsMaterial({color:0xdfefff,size:.14,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+const shardPoints=new THREE.Points(shardGeo,shardMat);scene.add(shardPoints);
+const shards=[];
+for(let i=0;i<SHARD_COUNT;i++)shards.push({x:0,y:-999,z:0,vx:0,vy:0,vz:0,life:0});
+
+function spawnShards(pos,count=8,isIce=true){
+ let spawned=0;shardMat.color.set(isIce?0xdfefff:0xd0c4b4);
+ for(const s of shards){
+  if(s.life<=0){
+   s.x=pos.x+(Math.random()-.5)*.15;s.y=pos.y+(Math.random()-.5)*.12;s.z=pos.z+.2;
+   s.vx=(Math.random()-.5)*1.8;s.vy=.6+Math.random()*1.4;s.vz=(Math.random()-.5)*1.2+.4;
+   s.life=.7+Math.random()*.4;
+   if(++spawned>=count)break;
+  }
+ }
+}
+
+function emitChalk(pos){
+ for(const p of breathPuffs){
+  if(p.life<=0){
+   p.life=.8;p.sp.position.set(pos.x+(Math.random()-.5)*.2,pos.y-.2,pos.z+.15);
+   p.vx=(Math.random()-.5)*.08;p.vy=-.08-Math.random()*.06;p.vz=(Math.random()-.5)*.08+.1;
+   p.sp.scale.set(.24,.24,1);p.sp.material.opacity=.45;break;
+  }
+ }
+}
+
 function disposeHierarchy(obj){
  if(!obj)return;
  obj.traverse(child=>{
@@ -154,6 +187,19 @@ function buildChapter(c){
   if(typeof k2Data!=='undefined'&&k2Data&&ch===k2Data.container){world.remove(ch);continue;}
   disposeHierarchy(ch);world.remove(ch);
  }
+ if(body.userData&&body.userData.headlamp){
+  body.remove(body.userData.headlamp);
+  if(body.userData.headlampTarget)body.remove(body.userData.headlampTarget);
+  body.userData.headlamp.dispose&&body.userData.headlamp.dispose();
+  body.userData.headlamp=null;body.userData.headlampTarget=null;
+ }
+ if(c.id===3){
+  const hl=new THREE.SpotLight(0xfffaec,3.6,28,Math.PI*0.28,0.6,1.2);
+  hl.position.set(0,.35,-.2);
+  const target=new THREE.Object3D();target.position.set(0,.35,-8);
+  body.add(hl);body.add(target);hl.target=target;
+  body.userData.headlamp=hl;body.userData.headlampTarget=target;
+ }
  const H=c.H;
  const cv=document.createElement('canvas');cv.width=256;cv.height=512;
  const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,512);
@@ -169,34 +215,177 @@ function buildChapter(c){
  }
  scene.background=new THREE.CanvasTexture(cv);
  const fogCol=new THREE.Color(stops[stops.length-1]);
- scene.fog=new THREE.FogExp2(fogCol,0.006+c.cold*.004);
+ scene.fog=new THREE.FogExp2(fogCol,c.id===2?0.001:0.006+c.cold*.004);
  sun.color.set(c.id==3?0x9bb4ff:c.cold>.5?0xdfeeff:0xffd9a8);sun.intensity=c.id==3?.9:1.6;
  R.toneMappingExposure=c.id===3?.85:c.cold>.6?1.18:1.08;
- for(let i=0;i<6;i++){const s=new THREE.Shape(),w=300;s.moveTo(-w,-80);
-  for(let k=-w;k<=w;k+=3)s.lineTo(k,30+i*7+fbm(k+i*91)*(1+i*.3)+Math.abs(Math.sin(k*.05+i))*7*(i+1)*.4);s.lineTo(w,-80);
-  const col=new THREE.Color(c.rock).multiplyScalar(.45).lerp(fogCol,i/5.5);
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:col,fog:false}));m.position.set(0,-10+i*3+H*.12,-70-i*55);m.scale.set(1+i*.4,1+i*.25,1);world.add(m)}
+ if(c.id===1){
+  for(let bi=-5;bi<=5;bi++){
+   const bw=16+Math.abs(Math.sin(bi*17))*12,bh=18+Math.abs(Math.cos(bi*31))*16;
+   const bm=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,16),new THREE.MeshBasicMaterial({color:new THREE.Color(0x38485c).lerp(fogCol,0.45),fog:false}));
+   bm.position.set(bi*28+Math.sin(bi)*6,bh/2-14,-75-Math.abs(bi)*10);world.add(bm);
+   if(Math.abs(bi)%2===1){
+    const wt=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,3,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0x4a5d72).lerp(fogCol,0.4),fog:false}));
+    wt.position.set(bm.position.x,bm.position.y+bh/2+1.5,bm.position.z);world.add(wt);
+   }
+  }
+ }else if(c.id===2){
+  const gymWall=new THREE.Mesh(new THREE.PlaneGeometry(160,80),new THREE.MeshBasicMaterial({color:0x221c18,fog:false}));
+  gymWall.position.set(0,H/2,-35);world.add(gymWall);
+ }else{
+  for(let i=0;i<6;i++){const s=new THREE.Shape(),w=300;s.moveTo(-w,-80);
+   for(let k=-w;k<=w;k+=3)s.lineTo(k,30+i*7+fbm(k+i*91)*(1+i*.3)+Math.abs(Math.sin(k*.05+i))*7*(i+1)*.4);s.lineTo(w,-80);
+   const col=new THREE.Color(c.rock).multiplyScalar(.45).lerp(fogCol,i/5.5);
+   const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:col,fog:false}));m.position.set(0,-10+i*3+H*.12,-70-i*55);m.scale.set(1+i*.4,1+i*.25,1);world.add(m)}
+ }
  const wg=new THREE.PlaneGeometry(16,H+10,32,Math.round(H+10)).translate(0,H/2-3,0),p=wg.attributes.position;
- for(let i=0;i<p.count;i++)p.setZ(i,noise(p.getX(i),p.getY(i)));wg.computeVertexNormals();
- const wallMesh=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:c.rock,roughness:.92,metalness:.05,flatShading:false}));
+ for(let i=0;i<p.count;i++){
+  const px=p.getX(i),py=p.getY(i);
+  let pz=0;
+  if(c.id===1){
+   pz=(Math.sin(py*3.1415)*.02+noise(px*2,py*2)*.05);
+  }else if(c.id===2){
+   pz=Math.sin(px*.5)*.3+(py>10&&py<22?.55:0);
+  }else{
+   const n1=noise(px*.85,py*.65)*.45;
+   const n2=Math.sin(px*1.4+py*.35)*.16;
+   const fissure=Math.sin(px*.5+py*.2)*Math.cos(px*.7)*.22;
+   pz=n1+n2+fissure;
+  }
+  p.setZ(i,pz);
+ }
+ wg.computeVertexNormals();
+ let wallMat;
+ if(c.id===1){
+  wallMat=new THREE.MeshStandardMaterial({color:0x7e838b,roughness:.88,metalness:.06,flatShading:false});
+ }else if(c.id===2){
+  wallMat=new THREE.MeshStandardMaterial({color:0xd2a472,roughness:.76,metalness:.02,flatShading:false});
+ }else if(c.id===3){
+  wallMat=new THREE.MeshStandardMaterial({color:0x202228,roughness:.52,metalness:.24,flatShading:false});
+ }else if(c.id===5){
+  wallMat=new THREE.MeshStandardMaterial({color:0x98dce8,roughness:.22,metalness:.12,emissive:0x0f2e3c,emissiveIntensity:.38,flatShading:false});
+ }else{
+  wallMat=new THREE.MeshStandardMaterial({color:c.rock,roughness:.92,metalness:.05,flatShading:false});
+ }
+ const wallMesh=new THREE.Mesh(wg,wallMat);
  wallMesh.receiveShadow=true;world.add(wallMesh);
- holds=[];const hm=new THREE.MeshStandardMaterial({color:new THREE.Color(c.rock).offsetHSL(0,0,.18),roughness:.72,metalness:.05,flatShading:true});
+ if(c.id===1){
+  const winG=new THREE.MeshStandardMaterial({color:0x121c26,roughness:.12,metalness:.88});
+  const winF=new THREE.MeshStandardMaterial({color:0xb4b7ba,roughness:.8});
+  for(let wy=4;wy<=20;wy+=4){
+   for(const wx of[-4.5,-1.8,1.8,4.5]){
+    const sill=new THREE.Mesh(new THREE.BoxGeometry(2.1,.18,.42),winF);sill.position.set(wx,wy,.18);sill.castShadow=sill.receiveShadow=true;world.add(sill);
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(1.95,2.5,.05),winG);glass.position.set(wx,wy+1.35,.06);world.add(glass);
+    const top=new THREE.Mesh(new THREE.BoxGeometry(2.1,.14,.32),winF);top.position.set(wx,wy+2.7,.14);world.add(top);
+   }
+  }
+  const pipeM=new THREE.MeshStandardMaterial({color:0x545d66,roughness:.48,metalness:.65});
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,H+4,12),pipeM);pipe.position.set(-6.3,H/2-1,.22);pipe.castShadow=true;world.add(pipe);
+  for(let py=1;py<=H+2;py+=3){const cl=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.16,12),pipeM);cl.position.set(-6.3,py,.22);world.add(cl)}
+  const fM=new THREE.MeshStandardMaterial({color:0x88929c,roughness:.6,metalness:.5});
+  for(let fx=-7;fx<=7;fx+=1.75){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.8,8),fM);p.position.set(fx,H+.9,.15);world.add(p)}
+  const rT=new THREE.Mesh(new THREE.BoxGeometry(15,.06,.06),fM);rT.position.set(0,H+1.8,.15);world.add(rT);
+  const rM=new THREE.Mesh(new THREE.BoxGeometry(15,.06,.06),fM);rM.position.set(0,H+.9,.15);world.add(rM);
+  const pav=new THREE.Mesh(new THREE.PlaneGeometry(36,16),new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:.95}));pav.rotation.x=-Math.PI/2;pav.position.set(0,-.6,8);world.add(pav);
+ }else if(c.id===2){
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(16,.5,8),new THREE.MeshStandardMaterial({color:0x182434,roughness:.85}));pad.position.set(0,-.25,4);pad.receiveShadow=true;world.add(pad);
+  const volM=new THREE.MeshStandardMaterial({color:0x3e342a,roughness:.82});
+  for(const[vx,vy]of[[-2.5,7],[2.2,13],[-1.8,19],[2.0,25]]){
+   const v=new THREE.Mesh(new THREE.ConeGeometry(1.2,.8,4),volM);v.position.set(vx,vy,.4);v.rotation.set(Math.PI/2,Math.PI/4,0);v.castShadow=true;world.add(v);
+  }
+  const trM=new THREE.MeshStandardMaterial({color:0x2c3036,roughness:.65,metalness:.6});
+  for(let ty=H+2;ty<=H+6;ty+=2){const b=new THREE.Mesh(new THREE.BoxGeometry(18,.25,.25),trM);b.position.set(0,ty,2);world.add(b)}
+  const lgt=new THREE.PointLight(0xfffaec,2.4,36);lgt.position.set(0,H+1,6);world.add(lgt);
+ }else if(c.id===3){
+  const moon=new THREE.Mesh(new THREE.CircleGeometry(5.2,32),new THREE.MeshBasicMaterial({color:0xfcfcf0,fog:false}));moon.position.set(38,H+22,-140);world.add(moon);
+  const mSh=new THREE.Mesh(new THREE.CircleGeometry(4.7,32),new THREE.MeshBasicMaterial({color:0x060914,fog:false}));mSh.position.set(36.3,H+22.9,-139);world.add(mSh);
+ }else if(c.id===4){
+  const cGeo=new THREE.PlaneGeometry(280,280,24,24);cGeo.rotateX(-Math.PI/2);
+  const cp=cGeo.attributes.position;
+  for(let i=0;i<cp.count;i++){const cx=cp.getX(i),cz=cp.getZ(i);cp.setY(i,Math.sin(cx*.04+cz*.05)*3.2+Math.cos(cx*.07)*2)}
+  cGeo.computeVertexNormals();
+  const cSea=new THREE.Mesh(cGeo,new THREE.MeshStandardMaterial({color:0xe5ebf2,roughness:.95,transparent:true,opacity:.92,flatShading:true}));
+  cSea.position.set(0,2,-40);world.add(cSea);
+ }else if(c.id===5){
+  const iceM=new THREE.MeshStandardMaterial({color:0xd2f0ff,roughness:.16,metalness:.15,transparent:true,opacity:.92});
+  for(let iy=6;iy<=H-2;iy+=6){
+   for(let ix=-4.5;ix<=4.5;ix+=1.7+Math.random()*.8){
+    const ih=.8+Math.random()*1.4;
+    const ic=new THREE.Mesh(new THREE.ConeGeometry(.12+Math.random()*.08,ih,6),iceM);
+    ic.position.set(ix,iy-ih/2,.45+(Math.random()-.5)*.15);ic.rotation.x=Math.PI;world.add(ic);
+   }
+  }
+ }else if(c.id===7){
+  const cGrp=new THREE.Group();
+  const cB=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.4,2.8),new THREE.MeshStandardMaterial({color:0x3a281e,roughness:.9}));cB.position.set(3.8,H*.72,.8);cGrp.add(cB);
+  const r1=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,3.2),new THREE.MeshStandardMaterial({color:0xf0f5ff,roughness:.85}));r1.position.set(2.8,H*.72+1.8,.8);r1.rotation.z=Math.PI*.22;cGrp.add(r1);
+  const r2=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,3.2),new THREE.MeshStandardMaterial({color:0xf0f5ff,roughness:.85}));r2.position.set(4.8,H*.72+1.8,.8);r2.rotation.z=-Math.PI*.22;cGrp.add(r2);
+  const cW=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({color:0xffb347}));cW.position.set(3.8,H*.72+.2,2.22);cGrp.add(cW);
+  const cL=new THREE.PointLight(0xffaa40,2.5,12);cL.position.set(3.8,H*.72+.2,2.6);cGrp.add(cL);
+  world.add(cGrp);
+ }else if(c.id===8){
+  const fGrp=new THREE.Group();
+  const pM=new THREE.MeshStandardMaterial({color:0x4a3a2a,roughness:.9});
+  const pL=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.2,8),pM);pL.position.set(-4.2,H+1.4,.4);pL.rotation.z=.12;fGrp.add(pL);
+  const pR=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.2,8),pM);pR.position.set(4.2,H+1.4,.4);pR.rotation.z=-.12;fGrp.add(pR);
+  const F_COLS=[0x2563eb,0xf8fafc,0xdc2626,0x16a34a,0xeab308];
+  for(let fi=0;fi<16;fi++){
+   const fx=-3.8+fi*.5,fy=H+2.4-Math.sin((fi/15)*Math.PI)*.75;
+   const fm=new THREE.Mesh(new THREE.PlaneGeometry(.35,.42),new THREE.MeshBasicMaterial({color:F_COLS[fi%F_COLS.length],side:THREE.DoubleSide}));
+   fm.position.set(fx,fy-.22,.4+(Math.random()-.5)*.1);fm.rotation.y=(Math.random()-.5)*.4;fGrp.add(fm);
+  }
+  world.add(fGrp);
+ }
+ holds=[];
+ const RESIN_COLS=[0xee2c2c,0x1e88e5,0xfbc02d,0x22c55e,0x9333ea,0xf97316,0x06b6d4];
  const crack1=y=>Math.sin(y*.28)*1.6+Math.cos(y*.12)*.6,crack2=y=>-Math.sin(y*.2+1.1)*1.9;
  for(let r=0;r<=H;r++)for(let k=-3;k<=3;k++){
   const hx=k*1.1+(Math.random()-.5)*.4,hy=r+(Math.random()-.5)*.35;
   const d1=Math.abs(hx-crack1(hy)),d2=Math.abs(hx-crack2(hy));
   const isCrack=d1<1.25||d2<1.25,isLedge=r%6===0,isAmbient=Math.random()<.25;
   if(r>0&&!isCrack&&!isLedge&&!isAmbient)continue;
-  addHold(hx,hy,hm);
+  let hm;
+  if(c.id===1){
+   hm=new THREE.MeshStandardMaterial({color:Math.random()<.3?0xb8baba:0x6b7179,roughness:.82,flatShading:true});
+  }else if(c.id===2){
+   const col=RESIN_COLS[Math.floor(Math.random()*RESIN_COLS.length)];
+   hm=new THREE.MeshStandardMaterial({color:col,roughness:.42,metalness:.05,flatShading:true});
+  }else if(c.id===5){
+   hm=new THREE.MeshStandardMaterial({color:0xdaf3ff,roughness:.2,metalness:.15,transparent:true,opacity:.92,flatShading:true});
+  }else{
+   hm=new THREE.MeshStandardMaterial({color:new THREE.Color(c.rock).offsetHSL(0,0,.18),roughness:.72,metalness:.05,flatShading:true});
+  }
+  addHold(hx,hy,hm,false,c.id===2);
  }
  addHold(0,H,new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xffa530,emissiveIntensity:.8}),true);
  for(let k=0;k<4;k++){const l=new THREE.PointLight(0xffa530,0,12);l.position.set(0,H,2);}
  cur=holds.reduce((a,b)=>Math.hypot(b.pos.x,b.pos.y)<Math.hypot(a.pos.x,a.pos.y)?b:a);
  placePlayer(cur);}
-function addHold(x,y,mat,top){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(top?.3:.17+Math.random()*.08,0),mat);
- m.position.set(x,y,noise(x,y)+.12);m.rotation.set(Math.random()*6,Math.random()*6,0);
- m.castShadow=true;m.receiveShadow=true;world.add(m);holds.push({pos:m.position,mesh:m,top})}
-function placePlayer(h){hand.position.set(h.pos.x,h.pos.y,h.pos.z+.2);body.position.set(h.pos.x,h.pos.y-.5,h.pos.z+.35);}
+function addHold(x,y,mat,top,isGym){
+ const z=noise(x*.85,y*.65)*.45+Math.sin(x*1.4+y*.35)*.16+.12;
+ const nx=-(noise(x+.1,y)-noise(x-.1,y))*1.8;
+ const ny=-(noise(x,y+.1)-noise(x,y-.1))*1.8;
+ const norm=new THREE.Vector3(nx,ny,1).normalize();
+ let geo;
+ if(top){geo=new THREE.IcosahedronGeometry(.3,0);}
+ else if(isGym){
+  const rnd=Math.random();
+  if(rnd<.33)geo=new THREE.BoxGeometry(.34,.14,.18);
+  else if(rnd<.66)geo=new THREE.SphereGeometry(.18,10,8);
+  else geo=new THREE.IcosahedronGeometry(.2,0);
+ }else{
+  geo=new THREE.IcosahedronGeometry(.17+Math.random()*.08,0);
+ }
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);m.rotation.set(Math.random()*6,Math.random()*6,0);
+ m.castShadow=true;m.receiveShadow=true;world.add(m);holds.push({pos:m.position,normal:norm,mesh:m,top});
+}
+function placePlayer(h){
+ const n=h&&h.normal?h.normal:new THREE.Vector3(0,0,1);
+ hand.position.set(h.pos.x+n.x*.15,h.pos.y+n.y*.15,h.pos.z+n.z*.2);
+ body.position.set(h.pos.x+n.x*.35,h.pos.y-.5+n.y*.35,h.pos.z+n.z*.35);
+ body.rotation.y=Math.atan2(n.x,n.z);
+ body.rotation.x=-Math.atan2(n.y,Math.hypot(n.x,n.z))*.25;
+}
 
 /* ===== Gameplay ===== */
 let checkpointHold=null;
@@ -211,8 +400,15 @@ function move(dx,dy){
   if(d<.4||d>2.4)continue;if((vx*dx+vy*dy)/d<.5)continue;if(d<bd){bd=d;best=h}}
  if(!best)return gsap.fromTo(body.position,{x:cur.pos.x-.05},{x:cur.pos.x,duration:.2});
  state='move';moves++;const cost=6+bd*2.5+chap.wind*4+chap.cold*3+(dy>0?2:0);stam=Math.max(0,stam-cost);
- gsap.to(hand.position,{x:best.pos.x,y:best.pos.y,z:best.pos.z+.2,duration:.4,ease:'power2.out'});
- gsap.to(body.position,{x:best.pos.x,y:best.pos.y-.5,z:best.pos.z+.35,duration:.5,ease:'power2.inOut',onComplete(){
+ const isIce=(chap&&(chap.id===5||chap.id===6||chap.id===7||chap.id===8));
+ if(isIce){if(typeof axeStrikeSound==='function')axeStrikeSound();spawnShards(best.pos,7,true)}
+ else{if(typeof gearClickSound==='function')gearClickSound();spawnShards(best.pos,5,false)}
+ if(navigator&&navigator.vibrate)navigator.vibrate(22);
+ const tHand=best.normal?new THREE.Vector3(best.pos.x+best.normal.x*.15,best.pos.y+best.normal.y*.15,best.pos.z+best.normal.z*.2):new THREE.Vector3(best.pos.x,best.pos.y,best.pos.z+.2);
+ const tBody=best.normal?new THREE.Vector3(best.pos.x+best.normal.x*.35,best.pos.y-.5+best.normal.y*.35,best.pos.z+best.normal.z*.35):new THREE.Vector3(best.pos.x,best.pos.y-.5,best.pos.z+.35);
+ gsap.to(hand.position,{x:tHand.x,y:tHand.y,z:tHand.z,duration:.4,ease:'power2.out'});
+ if(best.normal)gsap.to(body.rotation,{y:Math.atan2(best.normal.x,best.normal.z),x:-Math.atan2(best.normal.y,Math.hypot(best.normal.x,best.normal.z))*.25,duration:.4});
+ gsap.to(body.position,{x:tBody.x,y:tBody.y,z:tBody.z,duration:.5,ease:'power2.inOut',onComplete(){
   cur=best;state='play';const pr=cur.pos.y/chap.H;maxP=Math.max(maxP,pr);
   if(pr>=.35&&!checkpointHold)checkpointHold=cur;else if(pr>=.7)checkpointHold=cur;
   story(pr);if(cur.top)summit();else if(!crewEv(pr)&&stam<=0)fall()}});}
@@ -331,7 +527,43 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
  }
  sp.needsUpdate=true;snow.material.opacity=chap&&(chap.cold>.2||chap.wind>.25)?.85:.0;
 
- $('#st').style.width=stam+'%';$('#stl').textContent=Math.round(stam)+'%'+(resting&&state==='play'?'  ▲ DESCANSANDO':'');
+ /* partículas de lascas e fragmentos com gravidade */
+ const spPos=shardPoints.geometry.attributes.position;let anyActive=false;
+ for(let i=0;i<shards.length;i++){
+  const s=shards[i];
+  if(s.life>0){
+   anyActive=true;s.life-=dt;s.vy-=9.8*dt;
+   s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;
+   spPos.setXYZ(i,s.x,s.y,s.z);
+  }else{
+   spPos.setXYZ(i,0,-999,0);
+  }
+ }
+ if(anyActive)spPos.needsUpdate=true;
+
+ /* vinheta de congelamento por hipotermia/estamina */
+ const frostEl=document.getElementById('frost');
+ if(frostEl){
+  if(chap&&chap.cold>=.6&&stam<45){
+   frostEl.style.opacity=((45-stam)/45)*.85;
+  }else{
+   frostEl.style.opacity=0;
+  }
+ }
+
+ /* mecânica de descanso: magnésio na rocha / aquecimento de dedos no gelo */
+ let restStatus='';
+ if(resting&&state==='play'){
+  if(chap&&chap.cold>=.5){
+   if(T-lastBreathTick>1.8){lastBreathTick=T;emitBreath(hand.position,0,-1);if(typeof breathSound==='function')breathSound(stam/100)}
+   restStatus='  ▲ DESCANSANDO · AQUECENDO OS DEDOS';
+  }else{
+   if(Math.random()<.08){emitChalk(hand.position);if(typeof chalkSound==='function')chalkSound()}
+   restStatus='  ▲ DESCANSANDO · USANDO MAGNÉSIO';
+  }
+ }
+
+ $('#st').style.width=stam+'%';$('#stl').textContent=Math.round(stam)+'%'+restStatus;
  $('#st').style.background=stam<25?'#ff3b2f':stam<50?'#f5a623':'#44db5e';
  const y=body.position.y;$('#alt').textContent=Math.max(0,Math.round((chap?chap.base:0)+y*10)).toLocaleString('pt-BR')+' m';
  R.render(scene,cam)}
@@ -445,6 +677,34 @@ function breathSound(stamRatio=1){if(!AC)return;const now=AC.currentTime;if(now-
 function iceCreakSound(){if(!AC)return;const now=AC.currentTime,osc=AC.createOscillator(),g=AC.createGain();
  osc.type='triangle';osc.frequency.setValueAtTime(340,now);osc.frequency.exponentialRampToValueAtTime(120,now+.2);
  g.gain.setValueAtTime(.1,now);g.gain.exponentialRampToValueAtTime(.001,now+.2);osc.connect(g);g.connect(AC.destination);osc.start(now);osc.stop(now+.21)}
+function axeStrikeSound(){if(!AC)return;const now=AC.currentTime;
+ const osc=AC.createOscillator(),g=AC.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(2400,now);osc.frequency.exponentialRampToValueAtTime(450,now+.06);
+ g.gain.setValueAtTime(.25,now);g.gain.exponentialRampToValueAtTime(.001,now+.07);
+ osc.connect(g);g.connect(AC.destination);osc.start(now);osc.stop(now+.08);
+ const dur=.06,buf=AC.createBuffer(1,Math.floor(AC.sampleRate*dur),AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*.012));
+ const src=AC.createBufferSource();src.buffer=buf;const flt=AC.createBiquadFilter();flt.type='highpass';flt.frequency.value=1500;
+ const g2=AC.createGain();g2.gain.setValueAtTime(.22,now);g2.gain.exponentialRampToValueAtTime(.001,now+dur);
+ src.connect(flt);flt.connect(g2);g2.connect(AC.destination);src.start(now)}
+function gearClickSound(){if(!AC)return;const now=AC.currentTime,osc=AC.createOscillator(),g=AC.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(1900+Math.random()*400,now);
+ g.gain.setValueAtTime(.07,now);g.gain.exponentialRampToValueAtTime(.001,now+.04);
+ osc.connect(g);g.connect(AC.destination);osc.start(now);osc.stop(now+.05)}
+function chalkSound(){if(!AC)return;const now=AC.currentTime,dur=.18,buf=AC.createBuffer(1,Math.floor(AC.sampleRate*dur),AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++){const t=i/d.length;d[i]=(Math.random()*2-1)*Math.sin(t*Math.PI)*.15}
+ const src=AC.createBufferSource();src.buffer=buf;const flt=AC.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1100;flt.Q.value=.8;
+ const g=AC.createGain();g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);
+ src.connect(flt);flt.connect(g);g.connect(AC.destination);src.start(now)}
+function schoolBellSound(){if(!AC)return;const now=AC.currentTime,notes=[330,415,370,247];
+ notes.forEach((freq,i)=>{
+  const t=now+i*.62,osc=AC.createOscillator(),g=AC.createGain();
+  osc.type='sine';osc.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+1.8);
+  osc.connect(g);g.connect(AC.destination);osc.start(t);osc.stop(t+1.85);
+ });}
+let muted=false;const sndBtn=document.querySelector('#sndBtn');
+if(sndBtn){sndBtn.addEventListener('click',e=>{e.stopPropagation();if(!AC)audio();muted=!muted;sndBtn.textContent=muted?'🔇':'🔊';if(AC){if(muted)AC.suspend();else AC.resume()}});}
 
 /* personagens com rosto e traços */
 fig=function(col,o={}){const g=new THREE.Group(),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),dk=M(0x120d0a),
@@ -571,8 +831,8 @@ gsap.ticker.add(()=>{if(!pendP||performance.now()<pendP)return;
   Promise.resolve().then(prologo).catch(e=>{console.error('prologo',e);recoverCine()})}});
 
 /* ===== MONTANHAS EM 3D (Sketchfab) + capítulo Nanga Parbat ===== */
-CH.push({id:8,t:'Nanga Parbat',s:'O solitário e a tempestade',H:60,base:7500,wind:1,cold:1,sky:['#050914','#122137','#3e5c7a','#a4bed6'],rock:'#a3afba',
- m:[[.3,'Ele pensava em Hana e no futuro que ainda queria viver.'],[.65,'A tempestade apagou o mundo. Só restou a próxima respiração.'],[1,'Sozinho, mas não mais vazio.']]});
+CH.push({id:8,t:'Nanga Parbat — Hana',s:'Voltar para quem o espera',H:60,base:7500,wind:1,cold:1,sky:['#040712','#0c172a','#284260','#9ab4cc'],rock:'#a0acba',
+ m:[[.25,'Himalaias, 7.500 metros. A atmosfera é tão fina que cada batida do coração ecoa no crânio.'],[.5,'Mori: "Antigamente eu subia para fugir da vida. Agora eu subo porque tenho alguém para onde voltar."'],[.8,'Hana... Rokka... Eu não vou morrer aqui. Eu sou Katô Buntarō, e eu vou voltar para casa.'],[1,'No topo do Nanga Parbat, entre as bandeiras de oração e o infinito. Sozinho, mas nunca mais vazio.']]});
 const BR={6:{t:'K2 / Mount Godwin-Austen',id:'d75bec28fe274fe18b9e6a1c1bebd2df',n:'K2 / Mount Godwin-Austen (1:40,000 Scale)',page:'https://sketchfab.com/3d-models/k2-mount-godwin-austen-140000-scale-d75bec28fe274fe18b9e6a1c1bebd2df',by:'smartmAPPS',bu:'https://sketchfab.com/smartmAPPS',
   x:'O K2 é a segunda montanha mais alta do mundo e o objetivo final de Mori: a face leste, ainda intocada. Gire o modelo e estude a parede antes de subir.'},
  8:{t:'Nanga Parbat',id:'71b130a362ab46e18027a83fb48fb671',n:'Nanga Parbat',page:'https://sketchfab.com/3d-models/nanga-parbat-71b130a362ab46e18027a83fb48fb671',by:'designerDad',bu:'https://sketchfab.com/designerDad',
@@ -652,11 +912,14 @@ gsap.ticker.add((t,dt)=>{if(state!=='walk')return;if(chap&&chap.id===6)return;co
  if(b.z<=3.2)endWalk()});
 const WALKEV={flash:()=>flashback(FL[chap.id]||FL.def),mem:()=>chap.cold>=.7?delirio():0,
  async fork(){beginCine();const i=await talk([{t:'A trilha se divide. À direita, o caminho longo contorna a base: seguro, mas lento. À esquerda, a parede espera por quem não teme.',c:['Seguir a trilha longa (mais segura, mais fria).','Ir direto pela parede (rápido e perigoso).']}]);route=i===0?'trail':'direct';endCine()}};
-const _bg=startChapter;startChapter=c=>{const br=BR[c.id]&&!briefed.has(c.id);_bg(c);if(!br){if(c.id>1&&!RETRY)enterWalk(c);RETRY=false}};
+const _bg=startChapter;startChapter=c=>{const br=BR[c.id]&&!briefed.has(c.id);_bg(c);if(!br){if(c.id>=3&&!RETRY)enterWalk(c);RETRY=false}};
 
 /* flashbacks e delírios de altitude */
 const FL={def:[{w:'Lembrança',t:'O parapeito da escola, o vento no rosto e um colega insistindo para ele subir. Foi lá em cima que Mori sentiu, pela primeira vez, estar vivo.'},{w:'Lembrança',t:'Desde então, o medo e a vida passaram a ter o mesmo gosto.'}],
+ 3:[{w:'Lembrança',t:'A fábrica barulhenta, as conversas banais que não levavam a lugar nenhum. Mori comprou sua lanterna de cabeça e partiu sozinho para a noite.'},{w:'Mori',t:'"Na cidade, as pessoas falam demais sem dizer nada. Na montanha, o silêncio diz tudo."'}],
  4:[{w:'Lembrança',t:'Miyamoto o admirava e, depois, o deixou para trás quando o cume parecia pertencer só a Mori. A confiança quebrou como gelo fino.'},{w:'Lembrança',t:'Mori aprendeu que a solidão dói menos do que a decepção.'}],
+ 5:[{w:'Lembrança',t:'O som do primeiro piolet cravando na muralha de gelo azul. Uma vibração seca que ecoou pelos ossos de Mori.'},{w:'Mori',t:'"Nenhum parceiro de corda aguenta esse frio extremo. Mas eu aguento."'}],
+ 7:[{w:'Lembrança',t:'A partida com a equipe universitária na estação de trem sob sorrisos confiantes.'},{w:'Niimi',t:'"Vamos fazer história nessa travessia invernal!"'},{w:'Lembrança',t:'Eles não sabiam que a nevasca já havia decidido quem voltaria.'}],
  8:[{w:'Lembrança',t:'Uma moça perdida na neve, distraída, rindo de si mesma. Mori a levou até o abrigo sem dizer quase nada.'},{w:'Hana',t:'Você fala pouco, né? Tudo bem. O seu silêncio é quentinho.'},{w:'Lembrança',t:'Foi a primeira vez que alguém não teve medo do vazio dele.'}],
  6:[{w:'Lembrança',t:'Hana na porta de casa, com Rokka no colo. O futuro que ele nunca imaginou querer.'},{w:'Hana',t:'Vai. Mas volta. A gente fica esperando.'}]};
 const DEL={def:[{w:'Mori (delírio)',t:'Alguém sobe atrás de mim. Eu ouço as botas na neve, mas olho e não há ninguém.'},{w:'Voz',t:'Pare de subir. Descanse. É tão macio aqui.'},{w:'Mori',t:'Não. Se eu dormir agora, não acordo. Respira, Mori. Respira.'}],
@@ -696,7 +959,7 @@ P.hana=()=>{const g=fig(0xe8a0b0,{hair:0x2a1a14,br:.2}),h=new THREE.Mesh(new THR
 const c4=CH.find(c=>c.id===4);c4.ev=[[.35,'miyamoto']];
 c6.ev=[[.15,'serac'],[.3,'takemura'],[.45,'lose'],[.55,'delirio'],[.65,'hipoxia'],[.8,'voto']];
 c8.ev=[[.2,'hanaFlash'],[.35,'hipoxia'],[.5,'delirio'],[.8,'voto']];
-const LOC={1:'Colégio · Parede do prédio',2:'Rocha do Clube',3:'Face noturna',4:'Alpes Japoneses',5:'Parede de gelo',7:'Travessia · Alpes do Japão',8:'Nanga Parbat',6:'K2 · Face leste'};
+const LOC={1:'Colégio · Parede do Prédio',2:'Ginásio do Clube · Parede de Bouldering',3:'Monte Tanigawa · Rocha Noturna',4:'Alpes Japoneses · Mar de Nuvens',5:'Yatsugatake · Cascata de Gelo Azul',7:'Alpes do Norte · Travessia de Inverno',8:'Nanga Parbat · A Montanha Assassina',6:'K2 · Face Leste Intocada'};
 let beard=false,hinted=false,jm=false,rings=[],skipT=null;
 
 /* PULAR cutscene (botão ou Esc): acelera animações e avança os diálogos, escolhendo a primeira opção */
@@ -741,7 +1004,17 @@ async function intro(c){beginCine();body.visible=false;hand.visible=false;const 
  await shot({p:[0,H+50,34],l:[0,H*.45,0],d:5.2,f:62});gsap.to('#ttl',{opacity:0,duration:1});
  await shot({p:[7,10,42],l:[0,H*.6,0],d:4.2,f:55});
  body.visible=true;
- await shot({p:[0,2.5,22],l:[0,1.5,0],d:3.0,f:50,t:'A montanha em silêncio. Um homem diante do infinito.'});
+ const INTRO_SUB={
+  1:'O prédio da escola sob o sol da tarde. Um garoto solitário olhando para o alto.',
+  2:'O ginásio de bouldering do clube. O cheiro de magnésio e o silêncio da rocha artificial.',
+  3:'Monte Tanigawa na calada da noite. Apenas a lua, o vento e a rocha fria.',
+  4:'Os Alpes Japoneses acima do mar de nuvens. A imensidão e o peso das escolhas.',
+  5:'A cascata de gelo azul de Yatsugatake. Onde qualquer hesitação é fatal.',
+  7:'A travessia invernal dos Alpes do Norte. A nevasca que testou os limites humanos.',
+  8:'Nanga Parbat, 8.126m. A Montanha Assassina... e o homem que prometeu voltar.',
+  6:'K2, Face Leste. A muralha intocada do mundo diante de Mori Buntarō.'
+ };
+ await shot({p:[0,2.5,22],l:[0,1.5,0],d:3.0,f:50,t:INTRO_SUB[c.id]||'A montanha em silêncio. Um homem diante do infinito.'});
  endCine()}
 function routePath(){const p=[cur];let c=cur,g=0;while(!c.top&&g++<90){let b=null,bs=1e9;for(const h of holds){const vy=h.pos.y-c.pos.y,d=Math.hypot(h.pos.x-c.pos.x,vy);if(vy<.4||d>2.3)continue;const s=d-vy*.8+Math.abs(h.pos.x)*.15;if(s<bs){bs=s;b=h}}if(!b)break;p.push(b);c=b}return p}
 async function wallLook(){beginCine();body.visible=true;hand.visible=true;const b=body.position,H=chap.H;body.rotation.y=Math.PI*.8;
@@ -754,7 +1027,7 @@ async function wallLook(){beginCine();body.visible=true;hand.visible=true;const 
  if(!hinted){hinted=true;mono('Contornos verdes são fáceis, vermelhos são difíceis. Shift + direção (ou SALTO) faz o salto de impulso.',7)}}
 const _ew0=enterWalk;enterWalk=async c=>{await intro(c);body.visible=true;_ew0(c)};
 const _ew1=endWalk;endWalk=()=>{if(chap&&chap.id===6)return;_ew1();wallLook()};
-const _s4=startChapter;startChapter=c=>{_s4(c);if(c.id===1){const r=RETRY;RETRY=false;if(!r)intro(c).then(wallLook)}};
+const _s4=startChapter;startChapter=c=>{_s4(c);if(c.id===1&&typeof schoolBellSound==='function')schoolBellSound();if(c.id===1||c.id===2){const r=RETRY;RETRY=false;if(!r)intro(c).then(wallLook)}};
 
 /* hipóxia: silhueta preta com veias dilatadas */
 async function hipoxia(){beginCine();const cv=$('#vein'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;cv.style.display='block';gsap.fromTo(cv,{opacity:0},{opacity:1,duration:2});heart(750);
@@ -1568,6 +1841,9 @@ move = function(dx, dy) {
   state = 'move'; moves++;
   const cost = 6 + bd * 2.5 + chap.wind * 4 + chap.cold * 3 + (dy > 0 ? 2 : 0);
   stam = Math.max(0, stam - cost);
+  if (typeof axeStrikeSound === 'function') axeStrikeSound();
+  if (typeof spawnShards === 'function') spawnShards(best.pos, 8, true);
+  if (navigator && navigator.vibrate) navigator.vibrate(25);
 
   const t = getHoldTarget(best);
   gsap.to(hand.position, { x: t.hand.x, y: t.hand.y, z: t.hand.z, duration: .4, ease: 'power2.out' });
