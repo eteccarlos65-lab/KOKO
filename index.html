@@ -191,13 +191,16 @@ addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=inne
 addEventListener('blur',()=>resting=false);
 /* ===== Loop ===== */
 const clk=new THREE.Clock();
+let updateK2Camera=null; // Implementado no módulo K2
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05),T=clk.elapsedTime;
  if(state==='play'){
   stam=Math.max(0,Math.min(100,stam+(resting?Math.max(8,24-chap.cold*8):-chap.cold*1.2)*dt));
   if(stam<=0)fall();
   gust-=dt;if(chap.wind>0&&gust<=0){gust=6+Math.random()*8;stam=Math.max(0,stam-9*chap.wind);
    gsap.fromTo('#warn',{opacity:.9},{opacity:0,duration:1.8});gsap.fromTo(cam.position,{x:cam.position.x-.5},{x:cam.position.x,duration:.9,ease:'elastic.out(1,.4)'})}}
- if(state==='cine')cam.lookAt(lookT);else if(cur&&state!=='walk'){const tx=body.position.x*.35,ty=body.position.y+2.2+(state==='end'?0:0);
+ if(state==='cine')cam.lookAt(lookT);
+ else if(chap&&chap.id===6&&typeof updateK2Camera==='function'){updateK2Camera(dt,T);}
+ else if(cur&&state!=='walk'){const tx=body.position.x*.35,ty=body.position.y+2.2+(state==='end'?0:0);
   if(state!=='end'||true){cam.position.x+=(tx-cam.position.x)*Math.min(1,dt*3);cam.position.y+=(ty-cam.position.y)*Math.min(1,dt*2.5);
    if(state!=='end')cam.position.z+=(9-cam.position.z)*Math.min(1,dt*1.5)}
   cam.lookAt(body.position.x*.5,cam.position.y+1.4+Math.sin(T*.5)*.05,0)}
@@ -276,8 +279,8 @@ async function summit(){record('summit');beginCine();const b=body.position.clone
  if(save){const k=ORDER.indexOf(chap.id),nx=Math.min(8,Math.max(save.chapters_unlocked,k+2));save.chapters_unlocked=nx;save.chapter_id=ORDER[nx-1];
   db.upd('save_games',save.id,{chapters_unlocked:nx,chapter_id:save.chapter_id,altitude:chap.base+chap.H*10,stamina:stam,updated_at:new Date().toISOString()})}
  hand.visible=false;gsap.to(body.position,{y:bt.y,z:bt.z,duration:2.5,ease:'power2.out'});
- lookT.set(b.x,b.y,-60);cam.position.set(b.x+2.5,b.y+1,b.z+9);sunset(b);
- await shot({p:[b.x,b.y+2.8,b.z+4.5],l:[b.x,b.y+1,-90],d:7,f:46,t:chap.m.at(-1)[1]});          /* plano aberto: a vista, de costas */
+ lookT.set(b.x,b.y,b.z-60);cam.position.set(b.x+2.5,b.y+1,b.z+9);sunset(b);
+ await shot({p:[b.x,b.y+2.8,b.z+4.5],l:[b.x,b.y+1,b.z-90],d:7,f:46,t:chap.m.at(-1)[1]});          /* plano aberto: a vista, de costas */
  if(chap.id===6){try{aw=angelWings();aw.open();
   await shot({p:[bt.x,bt.y+.2,bt.z+7.5],l:[bt.x,bt.y+.6,bt.z],d:3.5,f:48,t:'Algo se abriu às costas de Mori, leve como a primeira luz depois da tempestade.'});
   await shot({p:[bt.x+.6,bt.y+1.6,bt.z+4.6],l:[bt.x,bt.y+.7,bt.z],d:5,f:44,e:'power1.out',t:'Quem atravessa o inferno e ainda fica de pé ganha asas, nem que só a montanha as veja.'})}catch(e){console.error('asas',e)}}
@@ -468,7 +471,7 @@ const _b3=buildChapter;buildChapter=c=>{_b3(c);dress(c.id)};
 /* câmera cine com retorno ao estado anterior (escalada ou caminhada) */
 let prevState='play';
 beginCine=function(){prevState=state==='cine'?prevState:state;state='cine';lookT.set(body.position.x,body.position.y,body.position.z-5);gsap.to('.cb',{height:'12vh',duration:1});gsap.to('#hud,.pad',{opacity:0,duration:.6})};
-endCine=function(){gsap.to('.cb',{height:0,duration:1});gsap.to('#hud,.pad',{opacity:1,duration:.8});cam.fov=55;cam.updateProjectionMatrix();$('#sub').textContent='';state=prevState==='walk'?'walk':'play'};
+endCine=function(){gsap.to('.cb',{height:0,duration:1});gsap.to('#hud,.pad',{opacity:1,duration:.8});cam.fov=55;cam.updateProjectionMatrix();$('#sub').textContent='';R.domElement.style.filter='none';state=prevState==='walk'?'walk':'play'};
 
 /* trilha a pé */
 const KD={};addEventListener('keydown',e=>KD[e.key.toLowerCase()]=1);addEventListener('keyup',e=>KD[e.key.toLowerCase()]=0);let pk=null;
@@ -530,8 +533,8 @@ Object.assign(EV,{hanaFlash:()=>flashback(FL[8]),delirio,voto,takemura});
 /* pôr do sol no cume */
 function sunset(b){const cv=document.createElement('canvas');cv.width=2;cv.height=256;const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
  [[0,'#1b2150'],[.45,'#7a3f6d'],[.75,'#e8743b'],[1,'#ffd08a']].forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(0,0,2,256);
- scene.background=new THREE.CanvasTexture(cv);scene.fog.color.set('#c9704a');gsap.to(sun.color,{r:1,g:.55,b:.25,duration:4});sun.intensity=2.4;sun.position.set(-20,b.y+6,-60);
- const d=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshBasicMaterial({color:0xffe2a8,fog:false}));d.position.set(-18,b.y+4,-300);world.add(d);
+ scene.background=new THREE.CanvasTexture(cv);scene.fog.color.set('#c9704a');gsap.to(sun.color,{r:1,g:.55,b:.25,duration:4});sun.intensity=2.4;sun.position.set(-20,b.y+6,(b.z||0)-60);
+ const d=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshBasicMaterial({color:0xffe2a8,fog:false}));d.position.set(-18,b.y+4,(b.z||0)-300);world.add(d);
  const f=new THREE.PointLight(0xffa860,1.4,8);f.position.set(b.x-1,b.y+2,b.z+3);world.add(f)}
 </script>
 <script>
@@ -564,7 +567,9 @@ const _b4=buildChapter;buildChapter=c=>{_b4(c);
 gsap.ticker.add(()=>{if(!rings.length)return;if(state!=='play'||!cur){rings.forEach(r=>r.visible=false);return}
  const c=holds.map(h=>({h,d:Math.hypot(h.pos.x-cur.pos.x,h.pos.y-cur.pos.y)})).filter(o=>o.h!==cur&&o.d>.4&&o.d<=3.8).sort((a,b)=>a.d-b.d).slice(0,16),t=performance.now()/400;
  rings.forEach((r,i)=>{const o=c[i];r.visible=!!o;if(!o)return;const k=Math.min(1,Math.max(0,(o.d-.9)/2.9)+(stam<30?.25:0));r.material.color.setHSL(.33*(1-k),.95,.5);
-  r.position.set(o.h.pos.x,o.h.pos.y,o.h.pos.z+.3);r.scale.setScalar((o.d>2.4?1.35:1)*(1+Math.sin(t+i)*.06));r.material.opacity=.45+Math.sin(t*1.5+i)*.15})});
+  if(chap&&chap.id===6&&o.h.normal){r.position.set(o.h.pos.x+o.h.normal.x*.15,o.h.pos.y+o.h.normal.y*.15,o.h.pos.z+o.h.normal.z*.15);r.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),o.h.normal)}
+  else{r.position.set(o.h.pos.x,o.h.pos.y,o.h.pos.z+.3);r.quaternion.set(0,0,0,1)}
+  r.scale.setScalar((o.d>2.4?1.35:1)*(1+Math.sin(t+i)*.06));r.material.opacity=.45+Math.sin(t*1.5+i)*.15})});
 
 /* salto de impulso (dyno): Shift + direção, ou botão SALTO */
 const jb=document.createElement('button');jb.id='jb';jb.className='r';jb.textContent='SALTO DE IMPULSO (SHIFT)';$('.pad').append(jb);jb.onpointerdown=()=>{jm=!jm;jb.classList.toggle('on',jm)};
@@ -672,7 +677,7 @@ async function rescue(bt){const hl=new THREE.Group(),M=c=>new THREE.MeshStandard
   {t:'Do outro lado do mundo, havia finalmente alguém esperando por ele.'}]);exitSet()}
 Object.assign(EV,{hipoxia,serac,lose:loseKuro,miyamoto,takemura:takemura2});
 /* se qualquer cutscene lançar erro, o jogo destrava em vez de ficar preso na tela */
-function recoverCine(){try{if(S)exitSet()}catch(e){}try{$('#dlg').style.display='none';$('#dopts').innerHTML='';heart(0);skipOff();$('#fade').style.opacity=0}catch(e){}endCine()}
+function recoverCine(){try{if(S)exitSet()}catch(e){}try{$('#dlg').style.display='none';$('#dopts').innerHTML='';heart(0);skipOff();$('#fade').style.opacity=0;R.domElement.style.filter='none'}catch(e){}endCine()}
 for(const k of Object.keys(EV)){const f=EV[k];EV[k]=function(){let r;try{r=f.apply(this,arguments)}catch(e){console.error('cena',k,e);recoverCine();return}return Promise.resolve(r).catch(e=>{console.error('cena',k,e);recoverCine()})}}
 
 /* ===== v5: personagens detalhados (rosto, cabelo, braços, pernas, botas, arnês) e alinhamento ===== */
@@ -763,7 +768,13 @@ for(const k in PC)P[k]=pose=>{const o=PO[k],ov=typeof o==='function'?o():o;retur
 let k2Data = null, k2LoadingPromise = null, k2TerrainMesh = null;
 const k2WalkRC = new THREE.Raycaster();
 const k2DownDir = new THREE.Vector3(0, -1, 0);
-const k2FwdDir = new THREE.Vector3(0, 0, -1);
+const k2CamTargetPos = new THREE.Vector3();
+const k2CamTargetLook = new THREE.Vector3();
+const k2CamCurrentLook = new THREE.Vector3();
+let k2CamInitialized = false;
+let k2Transitioning = false;
+let lastValidK2SurfaceY = -12.34;
+let lastValidK2Normal = new THREE.Vector3(0, 0.9, 0.43);
 
 function loadK2GLB() {
   if (k2Data) return Promise.resolve(k2Data);
@@ -800,7 +811,7 @@ function loadK2GLB() {
         k2TerrainMesh = terrainMesh;
 
         // Container e pivô com rotação e escala exatas auditadas:
-        // Cume em (139.15, 4526, 116.06), Base da parede em (750, 3680, 116.06)
+        // Cume em (139.15, 4526, 116.06), Base em (750, 3680, 116.06)
         // Escala k = 70.0 / (4526 - 3680) = 0.082742
         const k2Container = new THREE.Group();
         k2Container.name = 'K2_Container';
@@ -812,12 +823,17 @@ function loadK2GLB() {
 
         k2Container.scale.setScalar(0.082742);
         k2Container.add(k2Pivot);
+
+        if (terrainMesh.geometry) {
+          terrainMesh.geometry.computeBoundingBox();
+          terrainMesh.geometry.computeBoundingSphere();
+        }
         k2Container.updateMatrixWorld(true);
 
-        // Marcador no cume (ponto mais alto)
+        // Marcador visual no cume real (X=0, Y=70.0, Z=-50.54)
         const sumCone = new THREE.Mesh(new THREE.ConeGeometry(.8, 2.4, 8), new THREE.MeshBasicMaterial({ color: 0xff4422 }));
         sumCone.rotation.x = Math.PI;
-        sumCone.position.set(0, 71.0, -49.5);
+        sumCone.position.set(0, 71.0, -50.54);
         k2Container.add(sumCone);
 
         k2Data = { container: k2Container, mesh: terrainMesh };
@@ -845,49 +861,142 @@ function loadK2GLB() {
 // Inicia pré-carregamento imediato em segundo plano
 loadK2GLB().catch(e => console.warn('K2 preload notice:', e.message));
 
-// Raycaster vertical para altura de Mori no terreno real durante caminhada
-function getK2GroundY(x, z) {
+// Raycaster vertical robusto para detecção precisa da superfície do K2
+function getK2Surface(x, z) {
   if (k2TerrainMesh) {
+    if (k2Data && k2Data.container) k2Data.container.updateMatrixWorld(true);
     k2WalkRC.set(new THREE.Vector3(x, 120, z), k2DownDir);
     const hits = k2WalkRC.intersectObject(k2TerrainMesh, false);
-    if (hits.length > 0) return hits[0].point.y;
+    if (hits.length > 0) {
+      let topHit = hits[0];
+      for (let i = 1; i < hits.length; i++) {
+        if (hits[i].point.y > topHit.point.y) topHit = hits[i];
+      }
+      const norm = topHit.face.normal.clone().transformDirection(k2TerrainMesh.matrixWorld).normalize();
+      if (norm.y < 0) norm.negate();
+      lastValidK2SurfaceY = topHit.point.y;
+      lastValidK2Normal.copy(norm);
+      return { y: topHit.point.y, point: topHit.point.clone(), normal: norm, hit: true };
+    }
   }
-  return -14.8 + (65 - z) * 0.65;
+  return { y: lastValidK2SurfaceY, point: new THREE.Vector3(x, lastValidK2SurfaceY, z), normal: lastValidK2Normal.clone(), hit: false };
 }
 
-// Geração de apoios ancorados diretamente na superfície real da montanha
+function getK2GroundY(x, z) {
+  return getK2Surface(x, z).y;
+}
+
+// Cálculo cinemático exato do corpo e mãos em relação à normal da superfície
+function getHoldTarget(h) {
+  if (chap && chap.id === 6 && h && h.normal) {
+    const n = h.normal;
+    return {
+      hand: new THREE.Vector3(h.pos.x + n.x * 0.15, h.pos.y + n.y * 0.15, h.pos.z + n.z * 0.15),
+      body: new THREE.Vector3(h.pos.x + n.x * 0.38, h.pos.y - 0.5 + n.y * 0.38, h.pos.z + n.z * 0.38),
+      rotY: Math.atan2(n.x, n.z),
+      rotX: -Math.atan2(n.y, Math.hypot(n.x, n.z)) * 0.25
+    };
+  }
+  return {
+    hand: new THREE.Vector3(h ? h.pos.x : 0, h ? h.pos.y : 0, (h ? h.pos.z : 0) + 0.2),
+    body: new THREE.Vector3(h ? h.pos.x : 0, (h ? h.pos.y : 0) - 0.5, (h ? h.pos.z : 0) + 0.35),
+    rotY: 0,
+    rotX: 0
+  };
+}
+
+// Geração de apoios ancorados diretamente na Face Leste (a partir de Y=28.2 até Y=69.6)
 function generateK2Holds(mesh, H) {
+  if (k2Data && k2Data.container) k2Data.container.updateMatrixWorld(true);
   const rc = new THREE.Raycaster();
   const dir = new THREE.Vector3(0, 0, -1);
-  const yStart = 24.0, yEnd = H || 70.0;
-  const rowStep = 1.3;
+  const yStart = 28.2, yEnd = 69.6;
+  const rowStep = 1.25;
   const numRows = Math.round((yEnd - yStart) / rowStep);
   const result = [];
 
   for (let r = 0; r <= numRows; r++) {
     const y = yStart + r * rowStep;
     const isTop = (r === numRows);
-    const cols = isTop ? [0] : [-2.5, -1.2, 0, 1.2, 2.5];
+    const cols = isTop ? [0] : [-2.4, -1.2, 0, 1.2, 2.4];
     for (const cx of cols) {
-      const jx = isTop ? 0 : Math.sin(r * 3.7 + cx) * 0.35;
-      const jy = isTop ? 0 : Math.cos(r * 2.1 + cx) * 0.25;
+      const jx = isTop ? 0 : Math.sin(r * 3.7 + cx * 2.1) * 0.18;
+      const jy = isTop ? 0 : Math.cos(r * 2.1 + cx * 1.7) * 0.14;
       const hx = cx + jx;
       const hy = Math.min(yEnd, y + jy);
 
-      rc.set(new THREE.Vector3(hx, hy, 40), dir);
+      rc.set(new THREE.Vector3(hx, hy, 20), dir);
       const hits = rc.intersectObject(mesh, false);
       if (hits.length > 0) {
-        const hit = hits[0];
+        let hit = hits[0];
+        const worldNormal = hit.face.normal.clone().transformDirection(mesh.matrixWorld).normalize();
+        if (worldNormal.z < 0) worldNormal.negate();
         result.push({
           pos: hit.point.clone(),
-          normal: hit.face ? hit.face.normal.clone() : new THREE.Vector3(0, 0, 1),
-          top: isTop
+          normal: worldNormal,
+          top: isTop,
+          isStart: (r === 0 && Math.abs(hx) < 0.8)
         });
       }
     }
   }
   return result;
 }
+
+// Visualização cinematográfica da parede e da rota do K2
+const _wallLookOrig = typeof wallLook === 'function' ? wallLook : null;
+wallLook = async function() {
+  if (chap && chap.id === 6) {
+    beginCine();
+    body.visible = true; hand.visible = true;
+    const b = body.position;
+    body.rotation.y = 0;
+
+    await shot({
+      p: [b.x - 0.7, b.y + 0.3, b.z + 1.4],
+      l: [b.x, b.y + 0.3, b.z],
+      d: 2.8,
+      f: 28,
+      t: 'Mori ergueu o rosto. A Face Leste parecia não ter fim.'
+    });
+
+    const route = typeof routePath === 'function' ? routePath() : [cur];
+    const g = new THREE.BufferGeometry().setFromPoints(
+      route.map(h => new THREE.Vector3(
+        h.pos.x + (h.normal ? h.normal.x * 0.15 : 0),
+        h.pos.y + (h.normal ? h.normal.y * 0.15 : 0),
+        h.pos.z + (h.normal ? h.normal.z * 0.15 : 0.35)
+      ))
+    );
+    const n = g.attributes.position.count;
+    const L = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x66ffaa, transparent: true, opacity: 0.9, depthTest: false }));
+    L.renderOrder = 8;
+    g.setDrawRange(0, 0);
+    world.add(L);
+
+    const o = { n: 0 };
+    gsap.to(o, { n, duration: 5.0, ease: 'none', onUpdate: () => g.setDrawRange(0, Math.floor(o.n)) });
+
+    await shot({
+      p: [0, b.y + 2.5, b.z + 9.5],
+      l: [0, b.y + 22.0, b.z - 20.0],
+      d: 5.5,
+      f: 64,
+      t: 'Cada agarra era uma pergunta. Cada metro, uma promessa que a montanha cobraria.'
+    });
+
+    gsap.to(L.material, { opacity: 0, duration: 1.2 });
+    await sleep(1300);
+    world.remove(L);
+    endCine();
+    if (!hinted) {
+      hinted = true;
+      mono('Contornos verdes são fáceis, vermelhos são difíceis. Shift + direção (ou SALTO) faz o salto de impulso.', 7);
+    }
+    return;
+  }
+  if (_wallLookOrig) return _wallLookOrig();
+};
 
 // Intro aérea da montanha real do K2
 async function k2Intro(c) {
@@ -897,20 +1006,19 @@ async function k2Intro(c) {
   $('#t2').textContent = LOC[c.id];
   $('#t3').textContent = 'ALTITUDE ' + (c.base + c.H * 10).toLocaleString('pt-BR') + ' m';
 
-  // 1. Tomada aérea panorâmica da pirâmide do K2
   cam.position.set(45, 85, 95);
   lookT.set(0, 42, -28);
   gsap.fromTo('#ttl', { opacity: 0 }, { opacity: 1, duration: 1.5 });
   await shot({ p: [32, 72, 70], l: [0, 42, -25], d: 4.8, f: 52 });
   gsap.to('#ttl', { opacity: 0, duration: 1 });
 
-  // 2. Tomada intermediária descendo pela Face Leste
+  // Tomada intermediária descendo pela Face Leste
   await shot({ p: [-18, 52, 35], l: [0, 46, -30], d: 4.5, f: 48 });
 
-  // 3. Tomada de aproximação revelando Mori no início da crista
-  const sy = getK2GroundY(0, 60);
+  // Tomada de aproximação revelando Mori no início da crista
+  const sy = getK2Surface(0, 60).y;
   await shot({
-    p: [4, sy + 4.8, 72],
+    p: [3.5, sy + 4.5, 70],
     l: [0, sy + 1.5, 60],
     d: 4.5,
     f: 44,
@@ -937,7 +1045,7 @@ buildChapter = function(c) {
   world.clear();
   const H = c.H;
 
-  // Céu e iluminação
+  // Céu e atmosfera
   const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256;
   const ctx = cv.getContext('2d'), g = ctx.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, c.sky[0]); g.addColorStop(1, c.sky[1]);
@@ -945,16 +1053,17 @@ buildChapter = function(c) {
   scene.background = new THREE.CanvasTexture(cv);
 
   const fog = new THREE.Color(c.sky[1]);
-  scene.fog = new THREE.Fog(fog, 40, 320);
+  scene.fog = new THREE.Fog(fog, 35, 300);
   sun.color.set(0xfff0dd);
   sun.intensity = 1.8;
 
-  // Adiciona o modelo 3D real da montanha K2
+  // Adiciona a montanha K2 com matrizes atualizadas
   if (k2Data) {
     world.add(k2Data.container);
+    k2Data.container.updateMatrixWorld(true);
   }
 
-  // Gera apoios de escalada ancorados na superfície real
+  // Gera apoios ancorados na Face Leste real
   holds = [];
   const hm = new THREE.MeshStandardMaterial({
     color: new THREE.Color(c.rock).offsetHSL(0, 0, .18),
@@ -973,16 +1082,25 @@ buildChapter = function(c) {
       m.position.copy(hd.pos);
       m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
       world.add(m);
-      holds.push({ pos: m.position, mesh: m, normal: hd.normal, top: isTop, isStart: (idx === 0) });
+      holds.push({ pos: m.position, mesh: m, normal: hd.normal, top: isTop, isStart: hd.isStart });
     });
   }
 
   cur = holds.find(h => h.isStart) || holds[0];
   if (cur) placePlayer(cur);
   dress(c.id);
+
+  // Parceiros de corda ancorados na superfície
+  if (crew) {
+    for (const k in crew) {
+      if (crew[k] && cur) {
+        crew[k].position.set(cur.pos.x + OFF[k][0], cur.pos.y + OFF[k][1], cur.pos.z + 0.38);
+      }
+    }
+  }
 };
 
-// Integração de buildWalk para K2 (caminhada sobre a crista real da montanha)
+// Integração de buildWalk para K2 (cairns ancorados na crista real)
 const _buildWalkOrig = buildWalk;
 buildWalk = function(c) {
   if (c.id !== 6) return _buildWalkOrig(c);
@@ -992,9 +1110,8 @@ buildWalk = function(c) {
   world.add(WG);
 
   const rm = new THREE.MeshStandardMaterial({ color: c.rock, roughness: .9, flatShading: true });
-  // Marcadores de trilha (cairns de pedra) ancorados no relevo real
-  for (let z = 55; z >= 10; z -= 10) {
-    const gy = getK2GroundY(0, z);
+  for (let z = 55; z >= 5; z -= 10) {
+    const gy = getK2Surface(0, z).y;
     const crn = new THREE.Group();
     for (let j = 0; j < 3; j++) {
       const s = new THREE.Mesh(new THREE.DodecahedronGeometry(.38 - j * .08), rm);
@@ -1006,7 +1123,7 @@ buildWalk = function(c) {
   }
 };
 
-// Integração de enterWalk para K2
+// Início da caminhada sobre a crista real
 const _enterWalkPrev = enterWalk;
 enterWalk = async function(c) {
   if (c.id !== 6) return _enterWalkPrev(c);
@@ -1020,34 +1137,125 @@ enterWalk = async function(c) {
   route = 'direct';
   hand.visible = false;
   body.visible = true;
+  k2Transitioning = false;
 
   const startZ = 60, startX = 0;
-  const startY = getK2GroundY(startX, startZ);
-  body.position.set(startX, startY + 1.45, startZ);
-  body.rotation.y = 0;
-  cam.position.set(0, startY + 2.6, startZ + 8);
+  const surf = getK2Surface(startX, startZ);
+  body.position.set(startX, surf.y + 1.5, startZ);
+  body.rotation.set(0, 0, 0);
+
+  k2CamPos.set(0, surf.y + 2.5, startZ + 7.2);
+  k2CamCurrentLook.set(0, surf.y + 1.2, startZ - 5.5);
+  cam.position.copy(k2CamPos);
+  cam.lookAt(k2CamCurrentLook);
+  k2CamInitialized = true;
 
   gsap.to('.pad', { opacity: 1 });
   mono('Siga a crista em direção à Face Leste. Setas ou WASD para caminhar.', 4);
 };
 
-// Adaptação da movimentação na caminhada e da câmera para acompanhar o relevo do GLB
+// Câmera contínua dedicada para o K2
+updateK2Camera = function(dt, T) {
+  if (state === 'cine') {
+    cam.lookAt(lookT);
+    return;
+  }
+
+  if (state === 'walk') {
+    const b = body.position;
+    k2CamPos.set(b.x * 0.5, b.y + 2.5, b.z + 7.2);
+    k2CamTargetLook.set(b.x * 0.3, b.y + 1.2, b.z - 5.5);
+
+    const lerpSpeed = k2CamInitialized ? Math.min(1, dt * 4.0) : 1.0;
+    cam.position.lerp(k2CamPos, lerpSpeed);
+    k2CamCurrentLook.lerp(k2CamTargetLook, lerpSpeed);
+    cam.lookAt(k2CamCurrentLook);
+    k2CamInitialized = true;
+  } else if ((state === 'play' || state === 'move') && cur) {
+    const b = body.position;
+    const norm = (cur && cur.normal) ? cur.normal : new THREE.Vector3(0, 0.4, 0.9);
+
+    k2CamPos.set(
+      b.x * 0.35 + norm.x * 1.5,
+      b.y + 2.0 + norm.y * 1.0,
+      b.z + 7.5 + norm.z * 1.5
+    );
+    k2CamTargetLook.set(
+      b.x * 0.35,
+      b.y + 0.8,
+      b.z - 0.8
+    );
+
+    const lerpSpeed = Math.min(1, dt * 3.5);
+    cam.position.lerp(k2CamPos, lerpSpeed);
+    k2CamCurrentLook.lerp(k2CamTargetLook, lerpSpeed);
+    cam.lookAt(k2CamCurrentLook);
+  }
+
+  if (k2DebugMode) updateK2Debug();
+};
+
+// Transição fluida e contínua da caminhada para a escalada (sem teletransporte)
+function triggerK2ClimbingTransition() {
+  if (k2Transitioning) return;
+  k2Transitioning = true;
+  state = 'cine';
+  hand.visible = true;
+
+  cur = holds.find(h => h.isStart) || holds[0];
+  const target = getHoldTarget(cur);
+
+  // Mori vira de frente para a rocha
+  gsap.to(body.rotation, { y: 0, x: 0, z: 0, duration: 0.8 });
+
+  // Câmera eleva suavemente enquadrando a parede acima
+  lookT.copy(k2CamCurrentLook);
+  const camEnd = new THREE.Vector3(body.position.x * 0.3, body.position.y + 1.8, body.position.z + 5.8);
+  const lookEnd = new THREE.Vector3(cur.pos.x * 0.4, cur.pos.y + 1.4, cur.pos.z);
+
+  gsap.to(cam.position, { x: camEnd.x, y: camEnd.y, z: camEnd.z, duration: 2.2, ease: 'power2.out' });
+  gsap.to(lookT, { x: lookEnd.x, y: lookEnd.y, z: lookEnd.z, duration: 2.2, ease: 'power2.out' });
+
+  say('Mori', 'A Face Leste. A partir daqui, só a rocha e as próprias mãos.', 3.2);
+
+  setTimeout(() => {
+    // Mori estende os braços suavemente para a primeira agarra na parede
+    gsap.to(hand.position, { x: target.hand.x, y: target.hand.y, z: target.hand.z, duration: 1.2, ease: 'power2.out' });
+    gsap.to(body.position, {
+      x: target.body.x, y: target.body.y, z: target.body.z,
+      duration: 1.4, ease: 'power2.inOut',
+      onComplete() {
+        placePlayer(cur);
+        state = 'play';
+        k2Transitioning = false;
+        if (WG) WG.visible = false;
+        wallLook();
+      }
+    });
+  }, 1600);
+}
+
+// Loop de movimentação na caminhada do K2
 gsap.ticker.add((t, dt) => {
-  if (state === 'walk' && chap && chap.id === 6) {
+  if (state === 'walk' && chap && chap.id === 6 && !k2Transitioning) {
     const d = Math.min(dt, 50) / 1000, [ax, ay] = axis(), b = body.position, mv = ax || ay;
     if (mv) {
       const l = Math.hypot(ax, ay);
-      b.x = Math.max(-8, Math.min(8, b.x + ax / l * 3.6 * d));
-      b.z = Math.max(5.5, Math.min(65, b.z - ay / l * 3.6 * d));
+      b.x = Math.max(-6, Math.min(6, b.x + ax / l * 3.6 * d));
+      b.z = Math.max(0.6, Math.min(62, b.z - ay / l * 3.6 * d));
       let da = Math.atan2(-ax, ay) - body.rotation.y;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       body.rotation.y += da * .2;
     }
-    b.y = getK2GroundY(b.x, b.z) + 1.45 + (mv ? Math.abs(Math.sin(performance.now() / 160)) * .08 : 0);
-    cam.position.x += (b.x * .7 - cam.position.x) * .06;
-    cam.position.y += (b.y + 2.5 - cam.position.y) * .06;
-    cam.position.z += (b.z + 7.5 - cam.position.z) * .06;
-    cam.lookAt(b.x * .5, b.y + 1.0, b.z - 5);
+
+    const surf = getK2Surface(b.x, b.z);
+    b.y = surf.y + 1.5 + (mv ? Math.abs(Math.sin(performance.now() / 160)) * .08 : 0);
+
+    // Inclinação natural acompanhando a topografia do terreno
+    const pitch = Math.atan2(surf.normal.z, surf.normal.y) * 0.4;
+    const roll = -Math.atan2(surf.normal.x, surf.normal.y) * 0.4;
+    body.rotation.x += (pitch - body.rotation.x) * 0.15;
+    body.rotation.z += (roll - body.rotation.z) * 0.15;
 
     for (const [z, k] of WP) {
       if (b.z <= z && !wpd.has(k)) {
@@ -1056,54 +1264,121 @@ gsap.ticker.add((t, dt) => {
         return;
       }
     }
-    if (b.z <= 6.0) endWalk();
-  } else if ((state === 'play' || state === 'move') && chap && chap.id === 6 && cur) {
-    // Câmera dinâmica de escalada acompanhando o relevo em profundidade
-    const tx = body.position.x * .35, ty = body.position.y + 2.2;
-    const tz = body.position.z + 7.5;
-    cam.position.x += (tx - cam.position.x) * .08;
-    cam.position.y += (ty - cam.position.y) * .08;
-    cam.position.z += (tz - cam.position.z) * .08;
-    cam.lookAt(body.position.x * .5, body.position.y + 1.2, body.position.z);
+
+    // Identifica transição suave ao aproximar-se da base da Face Leste
+    if (b.z <= 1.0) triggerK2ClimbingTransition();
   }
 });
 
-// Transição de final de caminhada para a parede real
-const _endWalkOrig = endWalk;
-endWalk = function() {
-  if (chap && chap.id === 6) {
-    if (WG) WG.visible = false;
-    hand.visible = true;
-    body.rotation.y = 0;
-    cur = nearest(24);
-    if (chap.ev) {
-      const effH = chap.H - 24;
-      chap.ev.forEach(([p, k]) => {
-        if (p <= (cur.pos.y - 24) / effH) evd.add(k);
-      });
-    }
-    placePlayer(cur);
-    cam.position.set(body.position.x, body.position.y + 2.2, body.position.z + 8.5);
-    state = 'play';
-    wallLook();
-    return;
-  }
-  _endWalkOrig();
-};
-
-// Apoio e ancoragem em 3D sobre a montanha
+// Posicionamento correto de Mori sobre os apoios na rocha 3D
 const _placePlayerOrig = placePlayer;
 placePlayer = function(h) {
-  if (chap && chap.id === 6 && h && h.normal) {
-    const nz = h.normal.z || 0.6;
-    hand.position.set(h.pos.x, h.pos.y, h.pos.z + 0.15 * nz);
-    body.position.set(h.pos.x, h.pos.y - .5, h.pos.z + 0.35 * nz);
+  if (chap && chap.id === 6 && h) {
+    const t = getHoldTarget(h);
+    hand.position.copy(t.hand);
+    body.position.copy(t.body);
+    body.rotation.y = t.rotY;
+    body.rotation.x = t.rotX;
     return;
   }
   _placePlayerOrig(h);
 };
 
-// Integração de startChapter para garantir o carregamento do K2
+// Movimentação adaptada para K2 com normais 3D
+const _movePrev = move;
+move = function(dx, dy) {
+  if (state !== 'play' || (chap && chap.id !== 6)) return _movePrev(dx, dy);
+
+  let best = null, bd = 1e9;
+  for (const h of holds) {
+    if (h === cur) continue;
+    const vx = h.pos.x - cur.pos.x, vy = h.pos.y - cur.pos.y, d = Math.hypot(vx, vy);
+    if (d < .4 || d > 2.6) continue;
+    if ((vx * dx + vy * dy) / d < .5) continue;
+    if (d < bd) { bd = d; best = h; }
+  }
+  if (!best) return gsap.fromTo(body.position, { x: cur.pos.x - .05 }, { x: cur.pos.x, duration: .2 });
+
+  state = 'move'; moves++;
+  const cost = 6 + bd * 2.5 + chap.wind * 4 + chap.cold * 3 + (dy > 0 ? 2 : 0);
+  stam = Math.max(0, stam - cost);
+
+  const t = getHoldTarget(best);
+  gsap.to(hand.position, { x: t.hand.x, y: t.hand.y, z: t.hand.z, duration: .4, ease: 'power2.out' });
+  gsap.to(body.rotation, { y: t.rotY, x: t.rotX, duration: .4 });
+  gsap.to(body.position, {
+    x: t.body.x, y: t.body.y, z: t.body.z,
+    duration: .5, ease: 'power2.inOut',
+    onComplete() {
+      cur = best;
+      state = 'play';
+      const pr = Math.max(0, Math.min(1, (cur.pos.y - 28.2) / (chap.H - 28.2)));
+      maxP = Math.max(maxP, pr);
+      story(pr);
+      if (cur.top) summit();
+      else if (!crewEv(pr) && stam <= 0) fall();
+    }
+  });
+};
+
+// Salto de impulso (dyno) em arco tridimensional para o K2
+const _dynoPrev = typeof dyno === 'function' ? dyno : null;
+dyno = function(dx, dy) {
+  if (state !== 'play' || (chap && chap.id !== 6)) {
+    if (_dynoPrev) return _dynoPrev(dx, dy);
+    return;
+  }
+
+  let best = null, bd = 1e9;
+  for (const h of holds) {
+    if (h === cur) continue;
+    const vx = h.pos.x - cur.pos.x, vy = h.pos.y - cur.pos.y, d = Math.hypot(vx, vy);
+    if (d < 2.2 || d > 3.8 || (vx * dx + vy * dy) / d < .55) continue;
+    if (d < bd) { bd = d; best = h; }
+  }
+  if (!best) return mono('Nenhuma agarra ao alcance do salto nessa direção.', 2);
+
+  state = 'move'; moves++;
+  const ok = Math.random() < Math.max(.25, Math.min(.95, 1.05 - (bd - 2.4) * .32 + (stam - 50) / 180)), h = best;
+  stam = Math.max(0, stam - (16 + bd * 3));
+  const t = getHoldTarget(h);
+
+  if (ok) {
+    gsap.to(hand.position, { x: t.hand.x, y: t.hand.y, z: t.hand.z, duration: .4 });
+    gsap.to(body.rotation, { y: t.rotY, x: t.rotX, duration: .45 });
+    gsap.timeline()
+      .to(body.position, {
+        x: t.body.x + (h.normal ? h.normal.x * 0.4 : 0),
+        y: t.body.y + 0.8,
+        z: t.body.z + (h.normal ? h.normal.z * 0.6 : 0.6),
+        duration: .25, ease: 'power2.out'
+      })
+      .to(body.position, {
+        x: t.body.x, y: t.body.y, z: t.body.z,
+        duration: .22, ease: 'power1.in',
+        onComplete() {
+          cur = h; state = 'play';
+          const pr = Math.max(0, Math.min(1, (cur.pos.y - 28.2) / (chap.H - 28.2)));
+          maxP = Math.max(maxP, pr); story(pr);
+          if (cur.top) summit(); else if (!crewEv(pr) && stam <= 0) fall();
+        }
+      });
+  } else {
+    mono('Escorregou!', 1.5);
+    const curT = getHoldTarget(cur);
+    gsap.timeline()
+      .to(body.position, { y: '+=.4', duration: .2 })
+      .to(body.position, { y: cur.pos.y - 1.6, duration: .4, ease: 'power2.in' })
+      .to(body.position, {
+        x: curT.body.x, y: curT.body.y, z: curT.body.z,
+        duration: .5, onComplete() {
+          state = 'play'; stam = Math.max(0, stam - 14); if (stam <= 0) fall();
+        }
+      });
+  }
+};
+
+// Integração de startChapter
 const _startChapterFinal = startChapter;
 startChapter = async function(c) {
   if (c.id === 6) {
@@ -1117,5 +1392,130 @@ startChapter = async function(c) {
   }
   _startChapterFinal(c);
 };
+
+/* ==========================================================================
+   MODO DE DIAGNÓSTICO VISUAL (ATIVÁVEL COM TECLA F2 OU DEV)
+   ========================================================================== */
+let k2DebugMode = false;
+let k2DebugGroup = null;
+let k2DebugUI = null;
+let dbgFeet = null, dbgBody = null, dbgCamArrow = null, dbgRayLine = null, dbgHit = null, dbgNormalArrow = null;
+
+function initK2Debug() {
+  if (k2DebugGroup) return;
+  k2DebugGroup = new THREE.Group();
+  k2DebugGroup.name = 'K2_Diagnostic_Group';
+  k2DebugGroup.visible = false;
+  scene.add(k2DebugGroup);
+
+  // 1. Eixos globais (RGB)
+  const axes = new THREE.AxesHelper(15);
+  k2DebugGroup.add(axes);
+
+  // 2. BoundingBox K2 (Amarelo)
+  if (k2Data && k2Data.container) {
+    const box = new THREE.Box3().setFromObject(k2Data.container);
+    const boxHelper = new THREE.Box3Helper(box, 0xffff00);
+    k2DebugGroup.add(boxHelper);
+  }
+
+  // 3. Centro da montanha (Dourado)
+  const centroid = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd700, wireframe: true }));
+  centroid.position.set(0, 20, 0);
+  k2DebugGroup.add(centroid);
+
+  // 4. Posição dos pés de Mori (Verde brilhante)
+  dbgFeet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+  k2DebugGroup.add(dbgFeet);
+
+  // 5. Posição do corpo de Mori (Ciano)
+  dbgBody = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshBasicMaterial({ color: 0x00ffff, wireframe: true }));
+  k2DebugGroup.add(dbgBody);
+
+  // 6. Direção e posição da câmera (Magenta)
+  dbgCamArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(), 3, 0xff00ff);
+  k2DebugGroup.add(dbgCamArrow);
+
+  // 7. Raycaster linha e ponto de colisão (Azul e Vermelho)
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  dbgRayLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x00aaff, linewidth: 2 }));
+  dbgHit = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+  dbgNormalArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x00ff88);
+  k2DebugGroup.add(dbgRayLine, dbgHit, dbgNormalArrow);
+
+  // 8. Ponto inicial da caminhada (Branco)
+  const walkStartMark = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  walkStartMark.position.set(0, -11.44, 60);
+  k2DebugGroup.add(walkStartMark);
+
+  // 9. Ponto de transição (Laranja)
+  const transMark = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xff8800 }));
+  transMark.position.set(0, 28.5, 0.8);
+  k2DebugGroup.add(transMark);
+
+  // 10. Ponto inicial da escalada (Verde-limão)
+  const climbStartMark = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: 0x88ff00 }));
+  climbStartMark.position.set(0, 28.2, -0.3);
+  k2DebugGroup.add(climbStartMark);
+
+  // Painel HUD de diagnóstico
+  k2DebugUI = document.createElement('div');
+  k2DebugUI.id = 'k2_debug_hud';
+  k2DebugUI.style.cssText = 'position:fixed;left:14px;top:70px;background:rgba(4,8,16,0.92);border:1px solid #44ff88;color:#aaffcc;padding:12px 16px;font-family:monospace;font-size:12px;z-index:9999;display:none;pointer-events:none;border-radius:6px;line-height:1.6;box-shadow:0 4px 18px rgba(0,0,0,0.85);';
+  document.body.appendChild(k2DebugUI);
+}
+
+function updateK2Debug() {
+  if (!k2DebugMode || !k2DebugGroup) return;
+
+  const b = body.position;
+  const feetY = b.y - 1.5;
+  dbgFeet.position.set(b.x, feetY, b.z);
+  dbgBody.position.copy(b);
+
+  const camDir = new THREE.Vector3();
+  cam.getWorldDirection(camDir);
+  dbgCamArrow.position.copy(cam.position);
+  dbgCamArrow.setDirection(camDir);
+
+  const surf = getK2Surface(b.x, b.z);
+  const p = dbgRayLine.geometry.attributes.position;
+  p.setXYZ(0, b.x, 120, b.z);
+  p.setXYZ(1, surf.point.x, surf.point.y, surf.point.z);
+  p.needsUpdate = true;
+
+  dbgHit.position.copy(surf.point);
+  dbgNormalArrow.position.copy(surf.point);
+  dbgNormalArrow.setDirection(surf.normal);
+
+  if (k2DebugUI) {
+    const slopeDeg = Math.acos(Math.max(-1, Math.min(1, surf.normal.y))) * 180 / Math.PI;
+    k2DebugUI.innerHTML =
+      '<b style="color:#44ff88">K2 DIAGNÓSTICO [F2]</b><br>' +
+      'Estado: <b style="color:#fff">' + state + '</b><br>' +
+      'Mori Corpo: (' + b.x.toFixed(2) + ', ' + b.y.toFixed(2) + ', ' + b.z.toFixed(2) + ')<br>' +
+      'Mori Pés: Y = ' + feetY.toFixed(2) + ' (Solo: ' + surf.y.toFixed(2) + ') ' +
+      (Math.abs(feetY - surf.y) < 0.15 ? '<span style="color:#44ff88">[NO CHÃO]</span>' : '<span style="color:#ff4444">[DESALINHADO]</span>') + '<br>' +
+      'Inclinação Solo: ' + slopeDeg.toFixed(1) + '° (Normal Y: ' + surf.normal.y.toFixed(2) + ')<br>' +
+      'Câmera: (' + cam.position.x.toFixed(1) + ', ' + cam.position.y.toFixed(1) + ', ' + cam.position.z.toFixed(1) + ')<br>' +
+      'Apoio Atual: ' + (cur ? '(' + cur.pos.x.toFixed(1) + ', ' + cur.pos.y.toFixed(1) + ', ' + cur.pos.z.toFixed(1) + ')' : 'N/A') + '<br>' +
+      'Total Apoios: ' + holds.length;
+  }
+}
+
+function toggleK2Debug() {
+  k2DebugMode = !k2DebugMode;
+  if (!k2DebugGroup) initK2Debug();
+  if (k2DebugGroup) k2DebugGroup.visible = k2DebugMode;
+  if (k2DebugUI) k2DebugUI.style.display = k2DebugMode ? 'block' : 'none';
+  console.log('K2 Visual Debug:', k2DebugMode ? 'ATIVADO' : 'DESATIVADO');
+}
+
+window.toggleK2Debug = toggleK2Debug;
+addEventListener('keydown', e => {
+  if (e.key === 'F2' || (e.ctrlKey && e.key === 'b')) {
+    toggleK2Debug();
+  }
+});
 </script>
 </body></html>
